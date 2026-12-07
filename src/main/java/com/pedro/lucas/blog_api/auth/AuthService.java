@@ -1,0 +1,58 @@
+package com.pedro.lucas.blog_api.auth;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.pedro.lucas.blog_api.auth.DTOs.AuthResponse;
+import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
+import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
+
+@Service 
+public class AuthService {
+    
+    private final PasswordEncoder passwordEncoder;
+    private final UserRepository userRepository;
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
+
+    public AuthService(
+        PasswordEncoder passwordEncoder,
+        UserRepository userRepository,
+        AuthenticationManager authenticationManager,
+        JwtService jwtService
+    ){
+        this.passwordEncoder = passwordEncoder;
+        this.userRepository = userRepository;
+        this.authenticationManager = authenticationManager;
+        this.jwtService = jwtService;
+    }
+
+    public UserResponse register(RegisterRequest request){
+        if (userRepository.existsByUsername(request.username())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already registered");
+        }
+
+        User newUser = User.builder()
+            .name(request.name())
+            .password(passwordEncoder.encode(request.password()))
+            .role(Role.VISITOR)
+            .oauthIdentity(null)
+            .username(request.username())
+            .build();
+
+        User savedUser = userRepository.save(newUser);
+        return new UserResponse(savedUser.getId(), savedUser.getUsername(), savedUser.getName(), savedUser.getRole());
+    }
+
+    public AuthResponse login(String username, String password) {
+        var authentication = authenticationManager.authenticate(
+            UsernamePasswordAuthenticationToken.unauthenticated(username, password)
+        );
+        User user = (User) authentication.getPrincipal();
+        return new AuthResponse(jwtService.generateToken(user), "Bearer", jwtService.getExpirationSeconds());
+    }
+}

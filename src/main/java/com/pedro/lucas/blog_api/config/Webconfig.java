@@ -5,12 +5,17 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -18,9 +23,17 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.pedro.lucas.blog_api.auth.JwtAuthenticationFilter;
+
 @Configuration 
 @EnableWebSecurity 
 public class Webconfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    public Webconfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
 
     @Value("${front.url}") 
     private String frontUrl;
@@ -32,10 +45,12 @@ public class Webconfig {
                 .csrfTokenRepository(
                     CookieCsrfTokenRepository.withHttpOnlyFalse()
                 )
+                .ignoringRequestMatchers(this::isJwtRequest)
             )
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> {
-                auth.requestMatchers("/api/v1/auth/**","/oauth2","/login/oauth2/**").permitAll();
+                auth.requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/oauth2", "/login/oauth2/**")
+                    .permitAll();
                 auth.anyRequest().authenticated();
             })
             .oauth2Login(oauth2 -> oauth2
@@ -48,8 +63,23 @@ public class Webconfig {
                 PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
-            // .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    private boolean isJwtRequest(jakarta.servlet.http.HttpServletRequest request) {
+        String path = request.getServletPath();
+        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+        return path.equals("/api/v1/auth/register")
+            || path.equals("/api/v1/auth/login")
+            || (path.startsWith("/api/") && authorization != null && authorization.startsWith("Bearer "));
+    }
+
+    @Bean
+    org.springframework.security.authentication.AuthenticationManager authenticationManager(
+        AuthenticationConfiguration authenticationConfiguration
+    ) throws Exception {
+        return authenticationConfiguration.getAuthenticationManager();
     }
 
     @Bean
@@ -64,9 +94,9 @@ public class Webconfig {
             List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
         );
 
-        //  configuration.setAllowedHeaders(
-        //     List.of("Authorization", "Content-Type", "X-XSRF-TOKEN")
-        // );
+        configuration.setAllowedHeaders(
+            List.of("Authorization", "Content-Type", "X-XSRF-TOKEN")
+        );
 
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
@@ -76,6 +106,11 @@ public class Webconfig {
         source.registerCorsConfiguration("/**", configuration);
 
         return source;
+    }
+
+    @Bean
+    PasswordEncoder encoder(){
+        return new BCryptPasswordEncoder(12);
     }
 
 }
