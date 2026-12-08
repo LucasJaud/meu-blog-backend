@@ -1,0 +1,139 @@
+package com.pedro.lucas.blog_api.auth.Oauth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import com.pedro.lucas.blog_api.auth.Role;
+import com.pedro.lucas.blog_api.auth.User;
+import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.err.InvalidOAuthEmailException;
+import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
+
+@ExtendWith(MockitoExtension.class)
+class OAuthSucessHandlerTest {
+
+    private static final String FRONT_URL = "http://localhost:4200";
+
+    @Mock
+    private OAuthUserService oAuthUserService;
+
+    @Mock
+    private JwtService jwtService;
+
+    @Mock
+    private OidcUser oidcUser;
+
+    @InjectMocks
+    private OAuthSucessHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(handler, "frontUrl", FRONT_URL);
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void onAuthenticationSuccess_success_redirectsWithTokenInFragment() throws Exception {
+        // Given
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockHttpSession session = (MockHttpSession) request.getSession();
+        User user = User.builder()
+            .username("reader@test.com")
+            .role(Role.VISITOR)
+            .build();
+        when(oAuthUserService.findOrCreate("google", oidcUser)).thenReturn(user);
+        when(jwtService.generateToken(user)).thenReturn("jwt-token");
+        SecurityContextHolder.getContext().setAuthentication(
+            UsernamePasswordAuthenticationToken.authenticated("previous-user", null, List.of())
+        );
+
+        // When
+        handler.onAuthenticationSuccess(request, response, authentication());
+
+        // Then
+        assertThat(response.getRedirectedUrl())
+            .isEqualTo("http://localhost:4200/oauth/callback#token=jwt-token");
+        assertThat(session.isInvalid()).isTrue();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    void onAuthenticationSuccess_usernameAlreadyExists_redirectsWithUsernameError() throws Exception {
+        // Given
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(oAuthUserService.findOrCreate("google", oidcUser))
+            .thenThrow(new UsernameAlreadyExistsException("reader@test.com"));
+
+        // When
+        handler.onAuthenticationSuccess(request, response, authentication());
+
+        // Then
+        assertThat(response.getRedirectedUrl())
+            .isEqualTo("http://localhost:4200/oauth/callback?error=username_already_exists");
+    }
+
+    @Test
+    void onAuthenticationSuccess_invalidEmail_redirectsWithInvalidEmailError() throws Exception {
+        // Given
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(oAuthUserService.findOrCreate("google", oidcUser))
+            .thenThrow(new InvalidOAuthEmailException("OAuth provider did not return a verified email"));
+
+        // When
+        handler.onAuthenticationSuccess(request, response, authentication());
+
+        // Then
+        assertThat(response.getRedirectedUrl())
+            .isEqualTo("http://localhost:4200/oauth/callback?error=invalid_email");
+    }
+
+    @Test
+    void onAuthenticationSuccess_unexpectedError_redirectsWithOauthFailedError() throws Exception {
+        // Given
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(oAuthUserService.findOrCreate("google", oidcUser))
+            .thenThrow(new IllegalStateException("boom"));
+
+        // When
+        handler.onAuthenticationSuccess(request, response, authentication());
+
+        // Then
+        assertThat(response.getRedirectedUrl())
+            .isEqualTo("http://localhost:4200/oauth/callback?error=oauth_failed");
+    }
+
+    private OAuth2AuthenticationToken authentication() {
+        return new OAuth2AuthenticationToken(
+            oidcUser,
+            List.of(new SimpleGrantedAuthority("VISITOR")),
+            "google"
+        );
+    }
+}
