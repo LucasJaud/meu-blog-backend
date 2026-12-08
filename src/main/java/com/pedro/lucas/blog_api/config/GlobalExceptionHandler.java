@@ -15,12 +15,12 @@ import jakarta.servlet.http.HttpServletRequest;
 @ControllerAdvice 
 public class GlobalExceptionHandler {
     
-    @ExceptionHandler(UsernameAlreadyExistsException.class)
-    public ResponseEntity<CustomResponseException> handleUsernameAlreadyExistsException(UsernameAlreadyExistsException ex, HttpServletRequest request){
-        return ResponseEntity
-        .status(HttpStatus.BAD_REQUEST)
-        .body(buildCustomReponse(ex));
-    }
+    // @ExceptionHandler(UsernameAlreadyExistsException.class)
+    // public ResponseEntity<CustomResponseException> handleUsernameAlreadyExistsException(UsernameAlreadyExistsException ex, HttpServletRequest request){
+    //     return ResponseEntity
+    //     .status(HttpStatus.BAD_REQUEST)
+    //     .body(buildCustomReponse(ex));
+    // }
 
     private CustomResponseException buildCustomReponse(Exception ex){
         return new CustomResponseException(ex.getClass().toString(), ex.getMessage(), Instant.now());

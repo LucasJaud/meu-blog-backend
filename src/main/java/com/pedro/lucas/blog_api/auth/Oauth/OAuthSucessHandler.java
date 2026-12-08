@@ -2,6 +2,8 @@ package com.pedro.lucas.blog_api.auth.Oauth;
 
 import java.io.IOException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -11,6 +13,7 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component;
 
 import com.pedro.lucas.blog_api.auth.User;
+import com.pedro.lucas.blog_api.auth.jwt.JwtAuthenticationFilter;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
 import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
@@ -22,6 +25,8 @@ import lombok.RequiredArgsConstructor;
 @Component
 public class OAuthSucessHandler implements AuthenticationSuccessHandler{
     
+    private static final Logger logger = LoggerFactory.getLogger(OAuthSucessHandler.class);
+
     private final OAuthUserService oAuthUserService;
     private final JwtService jwtService;
 
@@ -50,10 +55,12 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
         } catch (UsernameAlreadyExistsException ex) {
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();
+            logger.error("Error: {} for user: {}", ex, oidc.getEmail());
             response.sendRedirect(frontUrl + "/oauth/callback?error=username_already_exists");
         } catch (Exception ex){
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();
+            logger.error("Error: {} caused by {}", ex, ex.getMessage());
             response.sendRedirect(frontUrl + "/oauth/callback?error=oauth_failed");
         }
     }
