@@ -52,7 +52,13 @@ public class Webconfig {
             )
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> {
-                auth.requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/oauth2", "/login/oauth2/**")
+                auth.requestMatchers(
+                    "/api/v1/auth/register",
+                    "/api/v1/auth/login",
+                    "/oauth2",
+                    "/login/oauth2/**",
+                    "/actuator/health"
+                )
                     .permitAll();
                 auth.anyRequest().authenticated();
             })
