@@ -1,6 +1,6 @@
 package com.pedro.lucas.blog_api.config;
 
-import com.pedro.lucas.blog_api.auth.Oauth.OauthSucessHandler;
+import com.pedro.lucas.blog_api.auth.Oauth.OAuthSucessHandler;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -31,9 +31,9 @@ import com.pedro.lucas.blog_api.auth.jwt.JwtAuthenticationFilter;
 public class Webconfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-    private final OauthSucessHandler oAuthSuccessHandler;
+    private final OAuthSucessHandler oAuthSuccessHandler;
 
-    public Webconfig(JwtAuthenticationFilter jwtAuthenticationFilter, OauthSucessHandler oAuthSucessHandler) {
+    public Webconfig(JwtAuthenticationFilter jwtAuthenticationFilter, OAuthSucessHandler oAuthSucessHandler) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.oAuthSuccessHandler = oAuthSucessHandler;
     }
@@ -58,7 +58,7 @@ public class Webconfig {
             })
             .oauth2Login(oauth2 -> oauth2
                 .successHandler(oAuthSuccessHandler)
-                .failureUrl(frontUrl + "?failure")
+                .failureUrl(frontUrl + "/oauth/failure?reason=oauth_failed")
             )
             .exceptionHandling(exception -> exception
                 .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),

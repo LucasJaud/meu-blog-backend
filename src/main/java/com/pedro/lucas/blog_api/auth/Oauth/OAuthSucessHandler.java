@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import com.pedro.lucas.blog_api.auth.User;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,7 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 @Component
-public class OauthSucessHandler implements AuthenticationSuccessHandler{
+public class OAuthSucessHandler implements AuthenticationSuccessHandler{
     
     private final OAuthUserService oAuthUserService;
     private final JwtService jwtService;
@@ -27,7 +28,7 @@ public class OauthSucessHandler implements AuthenticationSuccessHandler{
     @Value("${front.url}")
     private String frontUrl;
 
-    public OauthSucessHandler(OAuthUserService oAuthUserService, JwtService jwtService){
+    public OAuthSucessHandler(OAuthUserService oAuthUserService, JwtService jwtService){
         this.jwtService = jwtService;
         this.oAuthUserService = oAuthUserService;
     }
@@ -40,15 +41,21 @@ public class OauthSucessHandler implements AuthenticationSuccessHandler{
         OidcUser oidc = (OidcUser) token.getPrincipal();
         String provider = token.getAuthorizedClientRegistrationId();
         
-        User user = oAuthUserService.findOrCreate(provider, oidc);
-        
-        String jwt = jwtService.generateToken(user); 
-
-        request.getSession().invalidate();
-        SecurityContextHolder.clearContext();
-
-        response.sendRedirect(frontUrl + "/oauth/callback#token=" + jwt);
-
+        try {
+            User user = oAuthUserService.findOrCreate(provider, oidc);
+            String jwt = jwtService.generateToken(user);
+            request.getSession().invalidate();
+            SecurityContextHolder.clearContext();
+            response.sendRedirect(frontUrl + "/oauth/callback#token=" + jwt);
+        } catch (UsernameAlreadyExistsException ex) {
+            request.getSession().invalidate();
+            SecurityContextHolder.clearContext();
+            response.sendRedirect(frontUrl + "/oauth/callback?error=username_already_exists");
+        } catch (Exception ex){
+            request.getSession().invalidate();
+            SecurityContextHolder.clearContext();
+            response.sendRedirect(frontUrl + "/oauth/callback?error=oauth_failed");
+        }
     }
     
 }
