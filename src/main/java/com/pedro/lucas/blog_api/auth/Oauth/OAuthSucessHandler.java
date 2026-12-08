@@ -13,14 +13,13 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component;
 
 import com.pedro.lucas.blog_api.auth.User;
-import com.pedro.lucas.blog_api.auth.jwt.JwtAuthenticationFilter;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.err.InvalidOAuthEmailException;
 import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 
 @Component
 public class OAuthSucessHandler implements AuthenticationSuccessHandler{
@@ -57,6 +56,11 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
             SecurityContextHolder.clearContext();
             logger.error("Error: {} for user: {}", ex, oidc.getEmail());
             response.sendRedirect(frontUrl + "/oauth/callback?error=username_already_exists");
+        } catch (InvalidOAuthEmailException ex) {
+            request.getSession().invalidate();
+            SecurityContextHolder.clearContext();
+            logger.warn("OAuth login rejected: {}", ex.getMessage());
+            response.sendRedirect(frontUrl + "/oauth/callback?error=invalid_email");
         } catch (Exception ex){
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();

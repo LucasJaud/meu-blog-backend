@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import com.pedro.lucas.blog_api.auth.Role;
 import com.pedro.lucas.blog_api.auth.User;
 import com.pedro.lucas.blog_api.auth.UserRepository;
+import com.pedro.lucas.blog_api.err.InvalidOAuthEmailException;
 import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
 import jakarta.transaction.Transactional;
@@ -31,17 +32,15 @@ public class OAuthUserService {
         }
 
         String email = oidc.getEmail();
-
-        User user = null;
-        if (email != null && Boolean.TRUE.equals(oidc.getEmailVerified())) {
-            user = userRepository.findByUsername(email).orElse(null);
+        if (email == null || email.isBlank() || !Boolean.TRUE.equals(oidc.getEmailVerified())) {
+            throw new InvalidOAuthEmailException("OAuth provider did not return a verified email");
         }
 
-        if(user != null){
+        if (userRepository.findByUsername(email).isPresent()) {
             throw new UsernameAlreadyExistsException(email);
         }
-        
-        user = User.builder()
+
+        User user = User.builder()
             .username(email)
             .name(oidc.getFullName())
             .password(null)
