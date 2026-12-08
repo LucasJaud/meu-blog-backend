@@ -2,4 +2,7 @@ target/
 .git
 .env
 *.md
-
+.github
+.vscode
+render.yaml
+docker-compose.yml
