@@ -1,5 +1,6 @@
 package com.pedro.lucas.blog_api.config;
 
+import com.pedro.lucas.blog_api.auth.Oauth.OauthSucessHandler;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -23,16 +24,18 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.pedro.lucas.blog_api.auth.JwtAuthenticationFilter;
+import com.pedro.lucas.blog_api.auth.jwt.JwtAuthenticationFilter;
 
 @Configuration 
 @EnableWebSecurity 
 public class Webconfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final OauthSucessHandler oAuthSuccessHandler;
 
-    public Webconfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public Webconfig(JwtAuthenticationFilter jwtAuthenticationFilter, OauthSucessHandler oAuthSucessHandler) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.oAuthSuccessHandler = oAuthSucessHandler;
     }
 
     @Value("${front.url}") 
@@ -54,9 +57,8 @@ public class Webconfig {
                 auth.anyRequest().authenticated();
             })
             .oauth2Login(oauth2 -> oauth2
-                .loginPage("")
-                .defaultSuccessUrl("", true)
-                .failureUrl(null)
+                .successHandler(oAuthSuccessHandler)
+                .failureUrl(frontUrl + "?failure")
             )
             .exceptionHandling(exception -> exception
                 .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),

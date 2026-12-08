@@ -1,4 +1,6 @@
-package com.pedro.lucas.blog_api.auth;
+package com.pedro.lucas.blog_api.auth.Oauth;
+
+import com.pedro.lucas.blog_api.auth.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +21,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Entity 
 @Table(name = "tb_oauth_identity")
-public class OauthIdentity {
+public class OAuthIdentity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

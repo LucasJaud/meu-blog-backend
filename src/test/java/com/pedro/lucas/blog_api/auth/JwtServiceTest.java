@@ -8,6 +8,8 @@ import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
 
+import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+
 import io.jsonwebtoken.JwtException;
 
 class JwtServiceTest {

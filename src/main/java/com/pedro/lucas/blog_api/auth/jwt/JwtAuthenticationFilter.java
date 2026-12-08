@@ -1,4 +1,4 @@
-package com.pedro.lucas.blog_api.auth;
+package com.pedro.lucas.blog_api.auth.jwt;
 
 import java.io.IOException;
 import java.util.List;
@@ -12,6 +12,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+
+import com.pedro.lucas.blog_api.auth.jwt.JwtService.JwtIdentity;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;

@@ -10,6 +10,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import com.pedro.lucas.blog_api.auth.Oauth.OAuthIdentity;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -44,7 +46,7 @@ public class User implements UserDetails{
     private String password;
 
     @OneToOne(mappedBy = "user")
-    private OauthIdentity oauthIdentity;
+    private OAuthIdentity oauthIdentity;
 
     @Enumerated(EnumType.STRING)
     private Role role;

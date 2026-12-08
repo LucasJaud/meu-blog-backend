@@ -3,5 +3,5 @@ CREATE TABLE IF NOT EXISTS tb_oauth_identity(
     provider varchar(55) NOT NULL,
     provider_user_id varchar(55) NOT NULL,
     user_id integer NOT NULL,
-    CONSTRAINT FOREIGN KEY (user_id) REFERENCES tb_users(id);
+    CONSTRAINT fk_oauth_identity_user FOREIGN KEY (user_id) REFERENCES tb_users(id)
 );

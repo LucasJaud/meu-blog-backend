@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.pedro.lucas.blog_api.auth.DTOs.AuthResponse;
 import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
+import com.pedro.lucas.blog_api.auth.jwt.JwtService;
 
 @Service 
 public class AuthService {
@@ -40,7 +41,6 @@ public class AuthService {
             .name(request.name())
             .password(passwordEncoder.encode(request.password()))
             .role(Role.VISITOR)
-            .oauthIdentity(null)
             .username(request.username())
             .build();
 
