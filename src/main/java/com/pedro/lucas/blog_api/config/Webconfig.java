@@ -55,6 +55,8 @@ public class Webconfig {
                 auth.requestMatchers(
                     "/api/v1/auth/register",
                     "/api/v1/auth/login",
+                    "/api/v1/auth/refresh",
+                    "/api/v1/auth/logout",
                     "/oauth2",
                     "/login/oauth2/**",
                     "/actuator/health"
@@ -80,6 +82,8 @@ public class Webconfig {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         return path.equals("/api/v1/auth/register")
             || path.equals("/api/v1/auth/login")
+            || path.equals("/api/v1/auth/refresh")
+            || path.equals("/api/v1/auth/logout")
             || (path.startsWith("/api/") && authorization != null && authorization.startsWith("Bearer "));
     }
 

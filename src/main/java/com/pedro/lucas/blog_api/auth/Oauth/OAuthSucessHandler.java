@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 
 import com.pedro.lucas.blog_api.auth.User;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
 import com.pedro.lucas.blog_api.err.InvalidOAuthEmailException;
 import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
@@ -28,13 +30,19 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
 
     private final OAuthUserService oAuthUserService;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     @Value("${front.url}")
     private String frontUrl;
 
-    public OAuthSucessHandler(OAuthUserService oAuthUserService, JwtService jwtService){
+    public OAuthSucessHandler(
+        OAuthUserService oAuthUserService,
+        JwtService jwtService,
+        RefreshTokenService refreshTokenService
+    ){
         this.jwtService = jwtService;
         this.oAuthUserService = oAuthUserService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Override
@@ -48,9 +56,11 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
         try {
             User user = oAuthUserService.findOrCreate(provider, oidc);
             String jwt = jwtService.generateToken(user);
+            IssuedRefreshToken refreshToken = refreshTokenService.issue(user);
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();
-            response.sendRedirect(frontUrl + "/oauth/callback#token=" + jwt);
+            response.sendRedirect(frontUrl + "/oauth/callback#token=" + jwt
+                + "&refreshToken=" + refreshToken.token());
         } catch (UsernameAlreadyExistsException ex) {
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();

@@ -11,6 +11,9 @@ import com.pedro.lucas.blog_api.auth.DTOs.AuthResponse;
 import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.Rotation;
 
 @Service 
 public class AuthService {
@@ -19,17 +22,20 @@ public class AuthService {
     private final UserRepository userRepository;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     public AuthService(
         PasswordEncoder passwordEncoder,
         UserRepository userRepository,
         AuthenticationManager authenticationManager,
-        JwtService jwtService
+        JwtService jwtService,
+        RefreshTokenService refreshTokenService
     ){
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     public UserResponse register(RegisterRequest request){
@@ -53,6 +59,25 @@ public class AuthService {
             UsernamePasswordAuthenticationToken.unauthenticated(username, password)
         );
         User user = (User) authentication.getPrincipal();
-        return new AuthResponse(jwtService.generateToken(user), "Bearer", jwtService.getExpirationSeconds());
+        return buildAuthResponse(user, refreshTokenService.issue(user));
+    }
+
+    public AuthResponse refresh(String rawRefreshToken) {
+        Rotation rotation = refreshTokenService.rotate(rawRefreshToken);
+        return buildAuthResponse(rotation.user(), rotation.refreshToken());
+    }
+
+    public void logout(String rawRefreshToken) {
+        refreshTokenService.revoke(rawRefreshToken);
+    }
+
+    private AuthResponse buildAuthResponse(User user, IssuedRefreshToken refreshToken) {
+        return new AuthResponse(
+            jwtService.generateToken(user),
+            "Bearer",
+            jwtService.getExpirationSeconds(),
+            refreshToken.token(),
+            refreshToken.expiresInSeconds()
+        );
     }
 }

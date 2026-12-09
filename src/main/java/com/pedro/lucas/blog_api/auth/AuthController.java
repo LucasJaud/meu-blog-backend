@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.pedro.lucas.blog_api.auth.DTOs.AuthResponse;
 import com.pedro.lucas.blog_api.auth.DTOs.LoginRequest;
+import com.pedro.lucas.blog_api.auth.DTOs.RefreshTokenRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
 
@@ -41,6 +42,17 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return service.login(request.username(), request.password());
+    }
+
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return service.refresh(request.refreshToken());
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
+        service.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 
     @ExceptionHandler(AuthenticationException.class)
