@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: blog-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Neon: use a connection string JDBC do endpoint POOLED (-pooler).
+      # Ex.: jdbc:postgresql://ep-xxx-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: DATABASE_NAME
+        sync: false
+      # Neon: use o endpoint DIRETO (sem -pooler) para o Flyway.
+      # Ex.: jdbc:postgresql://ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require
+      - key: SPRING_FLYWAY_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRATION_MS
+        value: "3600000"
+      - key: FRONT_URL
+        sync: false
+      - key: GOOGLE_ID
+        sync: false
+      - key: GOOGLE_SECRET
+        sync: false
