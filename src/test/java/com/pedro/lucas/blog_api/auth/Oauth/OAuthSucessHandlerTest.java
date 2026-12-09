@@ -25,6 +25,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.pedro.lucas.blog_api.auth.Role;
 import com.pedro.lucas.blog_api.auth.User;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
 import com.pedro.lucas.blog_api.err.InvalidOAuthEmailException;
 import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
@@ -38,6 +40,9 @@ class OAuthSucessHandlerTest {
 
     @Mock
     private JwtService jwtService;
+
+    @Mock
+    private RefreshTokenService refreshTokenService;
 
     @Mock
     private OidcUser oidcUser;
@@ -67,6 +72,8 @@ class OAuthSucessHandlerTest {
             .build();
         when(oAuthUserService.findOrCreate("google", oidcUser)).thenReturn(user);
         when(jwtService.generateToken(user)).thenReturn("jwt-token");
+        when(refreshTokenService.issue(user))
+            .thenReturn(new IssuedRefreshToken("refresh-token", 604800L));
         SecurityContextHolder.getContext().setAuthentication(
             UsernamePasswordAuthenticationToken.authenticated("previous-user", null, List.of())
         );
@@ -76,7 +83,7 @@ class OAuthSucessHandlerTest {
 
         // Then
         assertThat(response.getRedirectedUrl())
-            .isEqualTo("http://localhost:4200/oauth/callback#token=jwt-token");
+            .isEqualTo("http://localhost:4200/oauth/callback#token=jwt-token&refreshToken=refresh-token");
         assertThat(session.isInvalid()).isTrue();
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }

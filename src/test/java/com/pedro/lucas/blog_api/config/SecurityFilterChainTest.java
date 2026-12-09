@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.pedro.lucas.blog_api.auth.AuthController;
 import com.pedro.lucas.blog_api.auth.AuthService;
+import com.pedro.lucas.blog_api.auth.DTOs.AuthResponse;
 import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
 import com.pedro.lucas.blog_api.auth.Oauth.OAuthSucessHandler;
@@ -100,6 +101,42 @@ class SecurityFilterChainTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
             .andExpect(status().isCreated());
+    }
+
+    @Test
+    void refresh_unauthenticated_returns200() throws Exception {
+        // Given
+        when(authService.refresh("refresh-token"))
+            .thenReturn(new AuthResponse("access-token", "Bearer", 3600L, "new-refresh-token", 604800L));
+        String requestJson = """
+            {
+                "refreshToken": "refresh-token"
+            }
+            """;
+
+        // When-Then
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                .servletPath("/api/v1/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void logout_unauthenticated_returns204() throws Exception {
+        // Given
+        String requestJson = """
+            {
+                "refreshToken": "refresh-token"
+            }
+            """;
+
+        // When-Then
+        mockMvc.perform(post("/api/v1/auth/logout")
+                .servletPath("/api/v1/auth/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson))
+            .andExpect(status().isNoContent());
     }
 
     @TestConfiguration(proxyBeanMethods = false)

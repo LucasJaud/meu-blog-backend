@@ -28,6 +28,9 @@ import com.pedro.lucas.blog_api.auth.DTOs.AuthResponse;
 import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.Rotation;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -43,6 +46,9 @@ class AuthServiceTest {
 
     @Mock
     private JwtService jwtService;
+
+    @Mock
+    private RefreshTokenService refreshTokenService;
 
     @InjectMocks
     private AuthService authService;
@@ -112,18 +118,22 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(authenticated);
         when(jwtService.generateToken(user)).thenReturn("jwt-token");
         when(jwtService.getExpirationSeconds()).thenReturn(3600L);
+        when(refreshTokenService.issue(user)).thenReturn(new IssuedRefreshToken("refresh-token", 604800L));
 
         // When
         AuthResponse actualResponse = authService.login("reader", "secret");
 
         // Then
-        assertThat(actualResponse).isEqualTo(new AuthResponse("jwt-token", "Bearer", 3600L));
+        assertThat(actualResponse).isEqualTo(
+            new AuthResponse("jwt-token", "Bearer", 3600L, "refresh-token", 604800L)
+        );
 
         ArgumentCaptor<Authentication> authenticationCaptor = ArgumentCaptor.forClass(Authentication.class);
         verify(authenticationManager).authenticate(authenticationCaptor.capture());
         assertThat(authenticationCaptor.getValue().getPrincipal()).isEqualTo("reader");
         assertThat(authenticationCaptor.getValue().getCredentials()).isEqualTo("secret");
         verify(jwtService).generateToken(user);
+        verify(refreshTokenService).issue(user);
     }
 
     @Test
@@ -136,5 +146,39 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login("reader", "wrong"))
             .isInstanceOf(BadCredentialsException.class);
         verifyNoInteractions(jwtService);
+        verifyNoInteractions(refreshTokenService);
+    }
+
+    @Test
+    void refresh_validToken_returnsNewAccessAndRefreshTokens() {
+        // Given
+        User user = User.builder()
+            .username("reader")
+            .name("Reader")
+            .role(Role.VISITOR)
+            .build();
+        Rotation rotation = new Rotation(user, new IssuedRefreshToken("new-refresh-token", 604800L));
+        when(refreshTokenService.rotate("old-refresh-token")).thenReturn(rotation);
+        when(jwtService.generateToken(user)).thenReturn("new-jwt-token");
+        when(jwtService.getExpirationSeconds()).thenReturn(3600L);
+
+        // When
+        AuthResponse actualResponse = authService.refresh("old-refresh-token");
+
+        // Then
+        assertThat(actualResponse).isEqualTo(
+            new AuthResponse("new-jwt-token", "Bearer", 3600L, "new-refresh-token", 604800L)
+        );
+        verify(refreshTokenService).rotate("old-refresh-token");
+        verify(jwtService).generateToken(user);
+    }
+
+    @Test
+    void logout_revokesRefreshToken() {
+        // When
+        authService.logout("refresh-token");
+
+        // Then
+        verify(refreshTokenService).revoke("refresh-token");
     }
 }
