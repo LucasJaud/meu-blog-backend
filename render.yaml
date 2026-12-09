@@ -8,7 +8,6 @@ services:
     numInstances: 1
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
-    # Só deploya depois que os checks da CI passarem no commit.
     autoDeployTrigger: checksPass
     envVars:
       - key: SPRING_PROFILES_ACTIVE
