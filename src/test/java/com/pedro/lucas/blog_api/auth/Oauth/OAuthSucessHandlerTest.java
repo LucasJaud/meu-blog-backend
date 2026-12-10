@@ -12,6 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
@@ -25,6 +27,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.pedro.lucas.blog_api.auth.Role;
 import com.pedro.lucas.blog_api.auth.User;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenCookie;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
 import com.pedro.lucas.blog_api.err.InvalidOAuthEmailException;
@@ -43,6 +46,9 @@ class OAuthSucessHandlerTest {
 
     @Mock
     private RefreshTokenService refreshTokenService;
+
+    @Mock
+    private RefreshTokenCookie refreshTokenCookie;
 
     @Mock
     private OidcUser oidcUser;
@@ -74,6 +80,14 @@ class OAuthSucessHandlerTest {
         when(jwtService.generateToken(user)).thenReturn("jwt-token");
         when(refreshTokenService.issue(user))
             .thenReturn(new IssuedRefreshToken("refresh-token", 604800L));
+        when(refreshTokenCookie.create("refresh-token")).thenReturn(
+            ResponseCookie.from("refresh_token", "refresh-token")
+                .httpOnly(true)
+                .path("/api/v1/auth")
+                .maxAge(604800)
+                .sameSite("Lax")
+                .build()
+        );
         SecurityContextHolder.getContext().setAuthentication(
             UsernamePasswordAuthenticationToken.authenticated("previous-user", null, List.of())
         );
@@ -83,7 +97,10 @@ class OAuthSucessHandlerTest {
 
         // Then
         assertThat(response.getRedirectedUrl())
-            .isEqualTo("http://localhost:4200/oauth/callback#token=jwt-token&refreshToken=refresh-token");
+            .isEqualTo("http://localhost:4200/oauth/callback#token=jwt-token");
+        assertThat(response.getHeader(HttpHeaders.SET_COOKIE))
+            .contains("refresh_token=refresh-token")
+            .contains("HttpOnly");
         assertThat(session.isInvalid()).isTrue();
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }

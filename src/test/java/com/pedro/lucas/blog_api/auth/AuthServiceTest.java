@@ -121,12 +121,13 @@ class AuthServiceTest {
         when(refreshTokenService.issue(user)).thenReturn(new IssuedRefreshToken("refresh-token", 604800L));
 
         // When
-        AuthResponse actualResponse = authService.login("reader", "secret");
+        AuthService.AuthResult actualResult = authService.login("reader", "secret");
 
         // Then
-        assertThat(actualResponse).isEqualTo(
-            new AuthResponse("jwt-token", "Bearer", 3600L, "refresh-token", 604800L)
-        );
+        assertThat(actualResult.response())
+            .isEqualTo(new AuthResponse("jwt-token", "Bearer", 3600L));
+        assertThat(actualResult.refreshToken())
+            .isEqualTo(new IssuedRefreshToken("refresh-token", 604800L));
 
         ArgumentCaptor<Authentication> authenticationCaptor = ArgumentCaptor.forClass(Authentication.class);
         verify(authenticationManager).authenticate(authenticationCaptor.capture());
@@ -163,12 +164,13 @@ class AuthServiceTest {
         when(jwtService.getExpirationSeconds()).thenReturn(3600L);
 
         // When
-        AuthResponse actualResponse = authService.refresh("old-refresh-token");
+        AuthService.AuthResult actualResult = authService.refresh("old-refresh-token");
 
         // Then
-        assertThat(actualResponse).isEqualTo(
-            new AuthResponse("new-jwt-token", "Bearer", 3600L, "new-refresh-token", 604800L)
-        );
+        assertThat(actualResult.response())
+            .isEqualTo(new AuthResponse("new-jwt-token", "Bearer", 3600L));
+        assertThat(actualResult.refreshToken())
+            .isEqualTo(new IssuedRefreshToken("new-refresh-token", 604800L));
         verify(refreshTokenService).rotate("old-refresh-token");
         verify(jwtService).generateToken(user);
     }

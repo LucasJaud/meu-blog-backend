@@ -35,7 +35,7 @@ class RefreshTokenServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RefreshTokenService(repository, 60_000);
+        service = new RefreshTokenService(repository, 60_000, 20_000);
     }
 
     @Test
@@ -82,12 +82,31 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    void rotate_revokedToken_revokesEveryActiveTokenAndThrowsUnauthorized() {
+    void rotate_recentlyRevokedToken_throwsUnauthorizedWithoutRevokingOtherSessions() {
         // Given
         User user = newUser();
         String rawToken = "reused-refresh-token";
         RefreshToken stored = storedToken(user, rawToken, Instant.now().plusSeconds(60));
         stored.setRevokedAt(Instant.now());
+        when(repository.findByTokenHash(RefreshTokenService.hash(rawToken)))
+            .thenReturn(Optional.of(stored));
+
+        // When-Then
+        assertThatThrownBy(() -> service.rotate(rawToken))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED));
+        verify(repository, never()).revokeAllActiveByUser(any(User.class), any(Instant.class));
+        verify(repository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void rotate_revokedTokenOutsideGraceWindow_revokesEveryActiveTokenAndThrowsUnauthorized() {
+        // Given
+        User user = newUser();
+        String rawToken = "stolen-refresh-token";
+        RefreshToken stored = storedToken(user, rawToken, Instant.now().plusSeconds(60));
+        stored.setRevokedAt(Instant.now().minusSeconds(120));
         when(repository.findByTokenHash(RefreshTokenService.hash(rawToken)))
             .thenReturn(Optional.of(stored));
 
