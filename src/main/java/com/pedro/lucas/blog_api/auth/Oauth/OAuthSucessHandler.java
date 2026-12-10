@@ -9,11 +9,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
 import com.pedro.lucas.blog_api.auth.User;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
+import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenCookie;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
 import com.pedro.lucas.blog_api.err.InvalidOAuthEmailException;
@@ -31,6 +33,7 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
     private final OAuthUserService oAuthUserService;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final RefreshTokenCookie refreshTokenCookie;
 
     @Value("${front.url}")
     private String frontUrl;
@@ -38,11 +41,13 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
     public OAuthSucessHandler(
         OAuthUserService oAuthUserService,
         JwtService jwtService,
-        RefreshTokenService refreshTokenService
+        RefreshTokenService refreshTokenService,
+        RefreshTokenCookie refreshTokenCookie
     ){
         this.jwtService = jwtService;
         this.oAuthUserService = oAuthUserService;
         this.refreshTokenService = refreshTokenService;
+        this.refreshTokenCookie = refreshTokenCookie;
     }
 
     @Override
@@ -59,8 +64,10 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
             IssuedRefreshToken refreshToken = refreshTokenService.issue(user);
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();
-            response.sendRedirect(frontUrl + "/oauth/callback#token=" + jwt
-                + "&refreshToken=" + refreshToken.token());
+            response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+            response.addHeader(HttpHeaders.SET_COOKIE,
+                refreshTokenCookie.create(refreshToken.token()).toString());
+            response.sendRedirect(frontUrl + "/oauth/callback#token=" + jwt);
         } catch (UsernameAlreadyExistsException ex) {
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();

@@ -78,13 +78,8 @@ public class Webconfig {
     }
 
     private boolean isJwtRequest(jakarta.servlet.http.HttpServletRequest request) {
-        String path = request.getServletPath();
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
-        return path.equals("/api/v1/auth/register")
-            || path.equals("/api/v1/auth/login")
-            || path.equals("/api/v1/auth/refresh")
-            || path.equals("/api/v1/auth/logout")
-            || (path.startsWith("/api/") && authorization != null && authorization.startsWith("Bearer "));
+        return authorization != null && authorization.startsWith("Bearer ");
     }
 
     @Bean

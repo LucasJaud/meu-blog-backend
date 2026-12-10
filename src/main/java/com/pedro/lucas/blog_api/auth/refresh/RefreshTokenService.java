@@ -24,18 +24,24 @@ public class RefreshTokenService {
 
     private final RefreshTokenRepository repository;
     private final long expirationMillis;
+    private final long graceMillis;
     private final SecureRandom secureRandom;
     private final Clock clock;
 
     public RefreshTokenService(
         RefreshTokenRepository repository,
-        @Value("${jwt.refresh-expiration-ms:604800000}") long expirationMillis
+        @Value("${jwt.refresh-expiration-ms:604800000}") long expirationMillis,
+        @Value("${app.auth.refresh-grace-ms:20000}") long graceMillis
     ) {
         if (expirationMillis <= 0) {
             throw new IllegalArgumentException("Refresh token expiration must be greater than zero");
         }
+        if (graceMillis < 0) {
+            throw new IllegalArgumentException("Refresh token grace period cannot be negative");
+        }
         this.repository = repository;
         this.expirationMillis = expirationMillis;
+        this.graceMillis = graceMillis;
         this.secureRandom = new SecureRandom();
         this.clock = Clock.systemUTC();
     }
@@ -58,8 +64,10 @@ public class RefreshTokenService {
 
     /**
      * Validates and rotates a refresh token. A successful rotation revokes the
-     * presented token and issues a brand new one. Reusing an already revoked
-     * token revokes every active token for that user (possible token theft).
+     * presented token and issues a brand new one. Reusing a token revoked inside
+     * the grace window (concurrent tabs) is rejected without side effects; reuse
+     * after the window is treated as theft and revokes every active token for
+     * that user.
      */
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public Rotation rotate(String rawToken) {
@@ -69,7 +77,12 @@ public class RefreshTokenService {
             .orElseThrow(this::invalidToken);
 
         if (stored.isRevoked()) {
-            repository.revokeAllActiveByUser(stored.getUser(), now);
+            // Concurrent tabs may race while rotating. A recently revoked token is
+            // treated as a benign retry within the grace window: reject it without
+            // killing every session. Reuse after the window is treated as theft.
+            if (!isWithinGracePeriod(stored.getRevokedAt(), now)) {
+                repository.revokeAllActiveByUser(stored.getUser(), now);
+            }
             throw invalidToken();
         }
 
@@ -118,6 +131,13 @@ public class RefreshTokenService {
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is not available", exception);
         }
+    }
+
+    private boolean isWithinGracePeriod(Instant revokedAt, Instant now) {
+        if (revokedAt == null) {
+            return false;
+        }
+        return !now.isAfter(revokedAt.plusMillis(graceMillis));
     }
 
     private ResponseStatusException invalidToken() {

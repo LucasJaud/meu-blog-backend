@@ -54,30 +54,31 @@ public class AuthService {
         return new UserResponse(savedUser.getId(), savedUser.getUsername(), savedUser.getName(), savedUser.getRole());
     }
 
-    public AuthResponse login(String username, String password) {
+    public AuthResult login(String username, String password) {
         var authentication = authenticationManager.authenticate(
             UsernamePasswordAuthenticationToken.unauthenticated(username, password)
         );
         User user = (User) authentication.getPrincipal();
-        return buildAuthResponse(user, refreshTokenService.issue(user));
+        return new AuthResult(buildAuthResponse(user), refreshTokenService.issue(user));
     }
 
-    public AuthResponse refresh(String rawRefreshToken) {
+    public AuthResult refresh(String rawRefreshToken) {
         Rotation rotation = refreshTokenService.rotate(rawRefreshToken);
-        return buildAuthResponse(rotation.user(), rotation.refreshToken());
+        return new AuthResult(buildAuthResponse(rotation.user()), rotation.refreshToken());
     }
 
     public void logout(String rawRefreshToken) {
         refreshTokenService.revoke(rawRefreshToken);
     }
 
-    private AuthResponse buildAuthResponse(User user, IssuedRefreshToken refreshToken) {
+    private AuthResponse buildAuthResponse(User user) {
         return new AuthResponse(
             jwtService.generateToken(user),
             "Bearer",
-            jwtService.getExpirationSeconds(),
-            refreshToken.token(),
-            refreshToken.expiresInSeconds()
+            jwtService.getExpirationSeconds()
         );
+    }
+
+    public record AuthResult(AuthResponse response, IssuedRefreshToken refreshToken) {
     }
 }
