@@ -26,6 +26,8 @@ services:
         sync: false
       - key: JWT_EXPIRATION_MS
         value: "3600000"
+      - key: AUTH_REFRESH_COOKIE_SAME_SITE
+        value: None
       - key: FRONT_URL
         sync: false
       - key: GOOGLE_ID
