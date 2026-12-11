@@ -120,4 +120,10 @@ Em caso de falha, o redirect leva:
 - CORS restrito a `FRONT_URL`.
 - CSRF habilitado via cookie (`XSRF-TOKEN`). Apenas requisições com `Authorization: Bearer`
   são isentas; login, cadastro, refresh e logout precisam enviar `X-XSRF-TOKEN`.
+- `GET /api/v1/auth/csrf` é pública e devolve `{ headerName, token }` (com `Cache-Control:
+  no-store`), materializando o cookie `XSRF-TOKEN`. É assim que o SPA obtém o token mesmo
+  quando front e API estão em sites diferentes e o JavaScript não consegue ler o cookie.
+- O cookie CSRF segue `app.auth.refresh-cookie.secure` e
+  `app.auth.refresh-cookie.same-site`; em produção (`SameSite=None; Secure`) o header
+  enviado pelo SPA é o caminho suportado.
 - Segredos somente via variáveis de ambiente.

@@ -3,9 +3,11 @@ package com.pedro.lucas.blog_api.config;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,7 @@ import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -98,6 +101,55 @@ class SecurityFilterChainTest {
     }
 
     @Test
+    void csrfEndpoint_returnsTokenAndCookie() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/csrf"))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+            .andExpect(jsonPath("$.headerName").value("X-XSRF-TOKEN"))
+            .andExpect(jsonPath("$.token").isNotEmpty())
+            .andExpect(cookie().exists("XSRF-TOKEN"));
+    }
+
+    @Test
+    void login_withoutCsrfToken_returns403() throws Exception {
+        String requestJson = """
+            {
+                "username": "reader",
+                "password": "secret"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                .servletPath("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void login_withCsrfToken_returns200() throws Exception {
+        when(authService.login("reader", "secret")).thenReturn(new AuthService.AuthResult(
+            new AuthResponse("jwt-token", "Bearer", 3600L),
+            new IssuedRefreshToken("refresh-token", 604800L)
+        ));
+        String requestJson = """
+            {
+                "username": "reader",
+                "password": "secret"
+            }
+            """;
+
+        CsrfHeaders csrf = obtainCsrf();
+        mockMvc.perform(post("/api/v1/auth/login")
+                .cookie(csrf.cookie())
+                .header("X-XSRF-TOKEN", csrf.token())
+                .servletPath("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     void register_unauthenticated_returns201() throws Exception {
         // Given
         when(authService.register(any(RegisterRequest.class)))
@@ -111,8 +163,10 @@ class SecurityFilterChainTest {
             """;
 
         // When-Then
+        CsrfHeaders csrf = obtainCsrf();
         mockMvc.perform(post("/api/v1/auth/register")
-                .with(csrf())
+                .cookie(csrf.cookie())
+                .header("X-XSRF-TOKEN", csrf.token())
                 .servletPath("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
@@ -147,8 +201,10 @@ class SecurityFilterChainTest {
         ));
 
         // When-Then
+        CsrfHeaders csrf = obtainCsrf();
         mockMvc.perform(post("/api/v1/auth/refresh")
-                .with(csrf())
+                .cookie(csrf.cookie())
+                .header("X-XSRF-TOKEN", csrf.token())
                 .servletPath("/api/v1/auth/refresh")
                 .cookie(new Cookie(RefreshTokenCookie.COOKIE_NAME, "refresh-token")))
             .andExpect(status().isOk());
@@ -156,8 +212,10 @@ class SecurityFilterChainTest {
 
     @Test
     void refresh_unauthenticatedWithoutCookie_returns401() throws Exception {
+        CsrfHeaders csrf = obtainCsrf();
         mockMvc.perform(post("/api/v1/auth/refresh")
-                .with(csrf())
+                .cookie(csrf.cookie())
+                .header("X-XSRF-TOKEN", csrf.token())
                 .servletPath("/api/v1/auth/refresh"))
             .andExpect(status().isUnauthorized());
     }
@@ -165,8 +223,10 @@ class SecurityFilterChainTest {
     @Test
     void logout_unauthenticatedWithCookie_returns204AndRevokes() throws Exception {
         // When-Then
+        CsrfHeaders csrf = obtainCsrf();
         mockMvc.perform(post("/api/v1/auth/logout")
-                .with(csrf())
+                .cookie(csrf.cookie())
+                .header("X-XSRF-TOKEN", csrf.token())
                 .servletPath("/api/v1/auth/logout")
                 .cookie(new Cookie(RefreshTokenCookie.COOKIE_NAME, "refresh-token")))
             .andExpect(status().isNoContent());
@@ -175,10 +235,25 @@ class SecurityFilterChainTest {
 
     @Test
     void logout_unauthenticatedWithoutCookie_returns204() throws Exception {
+        CsrfHeaders csrf = obtainCsrf();
         mockMvc.perform(post("/api/v1/auth/logout")
-                .with(csrf())
+                .cookie(csrf.cookie())
+                .header("X-XSRF-TOKEN", csrf.token())
                 .servletPath("/api/v1/auth/logout"))
             .andExpect(status().isNoContent());
+    }
+
+    private CsrfHeaders obtainCsrf() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v1/auth/csrf"))
+            .andExpect(status().isOk())
+            .andReturn();
+        String token = com.jayway.jsonpath.JsonPath.read(
+            result.getResponse().getContentAsString(), "$.token");
+        Cookie cookie = result.getResponse().getCookie("XSRF-TOKEN");
+        return new CsrfHeaders(cookie, token);
+    }
+
+    private record CsrfHeaders(Cookie cookie, String token) {
     }
 
     @TestConfiguration(proxyBeanMethods = false)

@@ -19,6 +19,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -40,19 +41,33 @@ public class Webconfig {
 
     @Value("${front.url}") 
     private String frontUrl;
+
+    @Value("${app.auth.refresh-cookie.secure:true}")
+    private boolean csrfCookieSecure;
+
+    @Value("${app.auth.refresh-cookie.same-site:Lax}")
+    private String csrfCookieSameSite;
     
     @Bean 
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+            .secure(csrfCookieSecure)
+            .sameSite(csrfCookieSameSite));
+
         http
             .csrf(csrf -> csrf
-                .csrfTokenRepository(
-                    CookieCsrfTokenRepository.withHttpOnlyFalse()
-                )
+                .csrfTokenRepository(csrfTokenRepository)
+                // O SPA recebe o token bruto via GET /api/v1/auth/csrf e o devolve
+                // no header X-XSRF-TOKEN. Sem BREACH (sem XOR) o token do corpo
+                // bate com o valor persistido no cookie.
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                 .ignoringRequestMatchers(this::isJwtRequest)
             )
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> {
                 auth.requestMatchers(
+                    "/api/v1/auth/csrf",
                     "/api/v1/auth/register",
                     "/api/v1/auth/login",
                     "/api/v1/auth/refresh",

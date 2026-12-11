@@ -4,8 +4,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +35,18 @@ public class AuthController {
     public AuthController(AuthService service, RefreshTokenCookie refreshTokenCookie){
         this.service = service;
         this.refreshTokenCookie = refreshTokenCookie;
+    }
+
+    /**
+     * Expõe o token CSRF para o SPA. A leitura do token materializa o cookie
+     * XSRF-TOKEN, que o navegador devolve nas requisições seguintes.
+     */
+    @GetMapping("/csrf")
+    public ResponseEntity<CsrfTokenResponse> csrf(CsrfToken csrfToken, HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, NO_STORE);
+        return ResponseEntity.ok(
+            new CsrfTokenResponse(csrfToken.getHeaderName(), csrfToken.getToken())
+        );
     }
 
     @PostMapping("/register")
@@ -81,5 +95,8 @@ public class AuthController {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Void> handleAuthenticationException() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
+
+    public record CsrfTokenResponse(String headerName, String token) {
     }
 }
