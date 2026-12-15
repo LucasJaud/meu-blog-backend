@@ -42,16 +42,20 @@ public class Webconfig {
     @Value("${front.url}") 
     private String frontUrl;
 
-    @Value("${app.auth.refresh-cookie.secure:true}")
+    @Value("${app.auth.csrf-cookie.secure:true}")
     private boolean csrfCookieSecure;
 
-    @Value("${app.auth.refresh-cookie.same-site:Lax}")
+    @Value("${app.auth.csrf-cookie.same-site:Lax}")
     private String csrfCookieSameSite;
+
+    @Value("${app.auth.csrf-cookie.http-only:true}")
+    private boolean csrfCookieHttpOnly;
     
     @Bean 
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
         csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+            .httpOnly(csrfCookieHttpOnly)
             .secure(csrfCookieSecure)
             .sameSite(csrfCookieSameSite));
 
@@ -72,7 +76,7 @@ public class Webconfig {
                     "/api/v1/auth/login",
                     "/api/v1/auth/refresh",
                     "/api/v1/auth/logout",
-                    "/oauth2",
+                    "/oauth2/**",
                     "/login/oauth2/**",
                     "/actuator/health"
                 )

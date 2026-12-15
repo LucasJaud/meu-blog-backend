@@ -36,8 +36,8 @@ Resposta `200` (com `Cache-Control: no-store`):
 }
 ```
 
-- Emite/atualiza o cookie `XSRF-TOKEN` (legível por JavaScript) e devolve em JSON o mesmo
-  valor, para o SPA enviar no header `X-XSRF-TOKEN`.
+- Emite/atualiza o cookie `XSRF-TOKEN` (`HttpOnly=true` por padrão) e devolve em JSON o
+  mesmo valor, para o SPA enviar no header `X-XSRF-TOKEN`.
 - O SPA deve chamar esta rota antes da primeira requisição mutável (ou após um `403` de
   CSRF) e reutilizar o token enquanto a sessão durar.
 

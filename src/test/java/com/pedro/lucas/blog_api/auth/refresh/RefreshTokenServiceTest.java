@@ -67,7 +67,7 @@ class RefreshTokenServiceTest {
         User user = newUser();
         String rawToken = "valid-refresh-token";
         RefreshToken stored = storedToken(user, rawToken, Instant.now().plusSeconds(60));
-        when(repository.findByTokenHash(RefreshTokenService.hash(rawToken)))
+        when(repository.findByTokenHashForUpdate(RefreshTokenService.hash(rawToken)))
             .thenReturn(Optional.of(stored));
         when(repository.save(any(RefreshToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -88,7 +88,7 @@ class RefreshTokenServiceTest {
         String rawToken = "reused-refresh-token";
         RefreshToken stored = storedToken(user, rawToken, Instant.now().plusSeconds(60));
         stored.setRevokedAt(Instant.now());
-        when(repository.findByTokenHash(RefreshTokenService.hash(rawToken)))
+        when(repository.findByTokenHashForUpdate(RefreshTokenService.hash(rawToken)))
             .thenReturn(Optional.of(stored));
 
         // When-Then
@@ -107,7 +107,7 @@ class RefreshTokenServiceTest {
         String rawToken = "stolen-refresh-token";
         RefreshToken stored = storedToken(user, rawToken, Instant.now().plusSeconds(60));
         stored.setRevokedAt(Instant.now().minusSeconds(120));
-        when(repository.findByTokenHash(RefreshTokenService.hash(rawToken)))
+        when(repository.findByTokenHashForUpdate(RefreshTokenService.hash(rawToken)))
             .thenReturn(Optional.of(stored));
 
         // When-Then
@@ -125,7 +125,7 @@ class RefreshTokenServiceTest {
         User user = newUser();
         String rawToken = "expired-refresh-token";
         RefreshToken stored = storedToken(user, rawToken, Instant.now().minusSeconds(1));
-        when(repository.findByTokenHash(RefreshTokenService.hash(rawToken)))
+        when(repository.findByTokenHashForUpdate(RefreshTokenService.hash(rawToken)))
             .thenReturn(Optional.of(stored));
         when(repository.save(any(RefreshToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -141,7 +141,7 @@ class RefreshTokenServiceTest {
     @Test
     void rotate_unknownToken_throwsUnauthorizedWithoutSaving() {
         // Given
-        when(repository.findByTokenHash(RefreshTokenService.hash("unknown-token")))
+        when(repository.findByTokenHashForUpdate(RefreshTokenService.hash("unknown-token")))
             .thenReturn(Optional.empty());
 
         // When-Then

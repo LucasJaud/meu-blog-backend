@@ -98,9 +98,11 @@ class OAuthSucessHandlerTest {
         // Then
         assertThat(response.getRedirectedUrl())
             .isEqualTo("http://localhost:4200/oauth/callback#token=jwt-token");
-        assertThat(response.getHeader(HttpHeaders.SET_COOKIE))
-            .contains("refresh_token=refresh-token")
-            .contains("HttpOnly");
+        assertThat(response.getHeaders(HttpHeaders.SET_COOKIE))
+            .anyMatch(header -> header.contains("refresh_token=refresh-token")
+                && header.contains("HttpOnly"))
+            .anyMatch(header -> header.contains("JSESSIONID=")
+                && header.contains("Max-Age=0"));
         assertThat(session.isInvalid()).isTrue();
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }

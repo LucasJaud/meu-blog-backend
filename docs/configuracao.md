@@ -9,6 +9,8 @@
 | `JWT_REFRESH_EXPIRATION_MS` | não | `604800000` | Duração do refresh token (7 dias) |
 | `AUTH_REFRESH_GRACE_MS` | não | `20000` | Janela de graça para reuso de token rotacionado |
 | `AUTH_REFRESH_COOKIE_SAME_SITE` | não | `None` (prod) / `Lax` (dev) | `SameSite` do cookie de refresh |
+| `AUTH_CSRF_COOKIE_SAME_SITE` | não | `None` (prod) / `Lax` (dev) | `SameSite` do cookie CSRF |
+| `AUTH_CSRF_COOKIE_HTTP_ONLY` | não | `true` | `HttpOnly` do cookie `XSRF-TOKEN` |
 | `FRONT_URL` | sim | `http://localhost:4200` | Origem do front (CORS e redirect OAuth) |
 | `GOOGLE_ID` / `GOOGLE_SECRET` | para OAuth | — | Credenciais do OAuth2 Google |
 | `DATABASE_URL` / `DATABASE_USERNAME` / `DATABASE_PASSWORD` / `DATABASE_NAME` | em prod | — | Conexão com o banco |
@@ -42,14 +44,15 @@ No perfil `dev`, o banco local é fixo em `localhost:5432`, com banco/usuário/s
 
 ## Perfis
 
-| Perfil | Uso | Cookie de refresh |
+| Perfil | Uso | Cookie de refresh / CSRF |
 |---|---|---|
-| `dev` | desenvolvimento local | `Secure=false`, `SameSite=Lax` |
-| `prod` | deploy | `Secure=true`, `SameSite=None` por padrão |
+| `dev` | desenvolvimento local | `Secure=false`, `SameSite=Lax`, `HttpOnly=true` (CSRF) |
+| `prod` | deploy | `Secure=true`, `SameSite=None` por padrão, `HttpOnly=true` (CSRF) |
 
-Se front e API estiverem no **mesmo site** em produção, defina
-`AUTH_REFRESH_COOKIE_SAME_SITE=Lax`. Ao usar `None`, mantenha a proteção CSRF do front
-alinhada.
+Os cookies de refresh e CSRF têm propriedades separadas (`app.auth.refresh-cookie.*` e
+`app.auth.csrf-cookie.*`). Se front e API estiverem no **mesmo site** em produção, defina
+`AUTH_REFRESH_COOKIE_SAME_SITE=Lax` e `AUTH_CSRF_COOKIE_SAME_SITE=Lax`. Ao usar `None`,
+mantenha a proteção CSRF do front alinhada.
 
 ## Banco de dados
 

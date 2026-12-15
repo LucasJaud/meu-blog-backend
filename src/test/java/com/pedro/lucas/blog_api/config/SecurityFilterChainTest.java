@@ -62,6 +62,8 @@ import jakarta.servlet.http.Cookie;
     "app.auth.refresh-cookie.path=/api/v1/auth",
     "app.auth.refresh-cookie.secure=false",
     "app.auth.refresh-cookie.same-site=Lax",
+    "app.auth.csrf-cookie.secure=false",
+    "app.auth.csrf-cookie.same-site=Lax",
     "front.url=http://localhost:4200"
 })
 class SecurityFilterChainTest {
@@ -107,7 +109,8 @@ class SecurityFilterChainTest {
             .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
             .andExpect(jsonPath("$.headerName").value("X-XSRF-TOKEN"))
             .andExpect(jsonPath("$.token").isNotEmpty())
-            .andExpect(cookie().exists("XSRF-TOKEN"));
+            .andExpect(cookie().exists("XSRF-TOKEN"))
+            .andExpect(cookie().httpOnly("XSRF-TOKEN", true));
     }
 
     @Test

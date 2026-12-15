@@ -93,7 +93,7 @@ O access token continua válido até expirar, pois é stateless.
 
 ## Login com Google (OAuth2)
 
-1. O front redireciona para `GET /oauth2/authorization/google`.
+1. O front redireciona para `GET /oauth2/authorization/google` (rotas sob `/oauth2/**` são públicas).
 2. O Google autentica e retorna para `/login/oauth2/code/google`.
 3. `OAuthUserService` localiza ou cria o usuário e o vínculo em `tb_oauth_identity`.
 4. `OAuthSucessHandler` emite o access token, grava o refresh token em cookie `HttpOnly`
@@ -118,12 +118,13 @@ Em caso de falha, o redirect leva:
 - Rotação de refresh token, janela de graça e detecção de reuso.
 - Respostas de login/refresh/logout com `Cache-Control: no-store`.
 - CORS restrito a `FRONT_URL`.
-- CSRF habilitado via cookie (`XSRF-TOKEN`). Apenas requisições com `Authorization: Bearer`
-  são isentas; login, cadastro, refresh e logout precisam enviar `X-XSRF-TOKEN`.
+- CSRF habilitado via cookie (`XSRF-TOKEN`, `HttpOnly=true` por padrão). Apenas requisições
+  com `Authorization: Bearer` são isentas; login, cadastro, refresh e logout precisam enviar
+  `X-XSRF-TOKEN`.
 - `GET /api/v1/auth/csrf` é pública e devolve `{ headerName, token }` (com `Cache-Control:
   no-store`), materializando o cookie `XSRF-TOKEN`. É assim que o SPA obtém o token mesmo
   quando front e API estão em sites diferentes e o JavaScript não consegue ler o cookie.
-- O cookie CSRF segue `app.auth.refresh-cookie.secure` e
-  `app.auth.refresh-cookie.same-site`; em produção (`SameSite=None; Secure`) o header
-  enviado pelo SPA é o caminho suportado.
+- O cookie CSRF usa propriedades próprias: `app.auth.csrf-cookie.secure`,
+  `app.auth.csrf-cookie.same-site` e `app.auth.csrf-cookie.http-only`; em produção
+  (`SameSite=None; Secure`) o header enviado pelo SPA é o caminho suportado.
 - Segredos somente via variáveis de ambiente.

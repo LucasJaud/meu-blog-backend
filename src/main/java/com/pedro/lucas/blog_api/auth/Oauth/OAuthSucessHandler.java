@@ -1,6 +1,7 @@
 package com.pedro.lucas.blog_api.auth.Oauth;
 
 import java.io.IOException;
+import java.time.Duration;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +26,7 @@ import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 @Component
 public class OAuthSucessHandler implements AuthenticationSuccessHandler{
@@ -37,6 +40,12 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
 
     @Value("${front.url}")
     private String frontUrl;
+
+    @Value("${server.servlet.session.cookie.secure:true}")
+    private boolean sessionCookieSecure = true;
+
+    @Value("${server.servlet.session.cookie.same-site:lax}")
+    private String sessionCookieSameSite = "Lax";
 
     public OAuthSucessHandler(
         OAuthUserService oAuthUserService,
@@ -62,28 +71,43 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
             User user = oAuthUserService.findOrCreate(provider, oidc);
             String jwt = jwtService.generateToken(user);
             IssuedRefreshToken refreshToken = refreshTokenService.issue(user);
-            request.getSession().invalidate();
-            SecurityContextHolder.clearContext();
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
             response.addHeader(HttpHeaders.SET_COOKIE,
                 refreshTokenCookie.create(refreshToken.token()).toString());
+            invalidateSession(request, response);
             response.sendRedirect(frontUrl + "/oauth/callback#token=" + jwt);
         } catch (UsernameAlreadyExistsException ex) {
-            request.getSession().invalidate();
-            SecurityContextHolder.clearContext();
+            invalidateSession(request, response);
             logger.error("Error: {} for user: {}", ex, oidc.getEmail());
             response.sendRedirect(frontUrl + "/oauth/callback?error=username_already_exists");
         } catch (InvalidOAuthEmailException ex) {
-            request.getSession().invalidate();
-            SecurityContextHolder.clearContext();
+            invalidateSession(request, response);
             logger.warn("OAuth login rejected: {}", ex.getMessage());
             response.sendRedirect(frontUrl + "/oauth/callback?error=invalid_email");
         } catch (Exception ex){
-            request.getSession().invalidate();
-            SecurityContextHolder.clearContext();
+            invalidateSession(request, response);
             logger.error("Error: {} caused by {}", ex, ex.getMessage());
             response.sendRedirect(frontUrl + "/oauth/callback?error=oauth_failed");
         }
+    }
+
+    private void invalidateSession(HttpServletRequest request, HttpServletResponse response) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        SecurityContextHolder.clearContext();
+
+        String contextPath = request.getContextPath();
+        String path = (contextPath == null || contextPath.isEmpty()) ? "/" : contextPath;
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("JSESSIONID", "")
+            .httpOnly(true)
+            .secure(sessionCookieSecure)
+            .path(path)
+            .sameSite(sessionCookieSameSite)
+            .maxAge(Duration.ZERO)
+            .build()
+            .toString());
     }
     
 }

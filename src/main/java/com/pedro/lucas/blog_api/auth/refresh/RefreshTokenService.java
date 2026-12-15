@@ -73,7 +73,7 @@ public class RefreshTokenService {
     public Rotation rotate(String rawToken) {
         Instant now = clock.instant();
 
-        RefreshToken stored = repository.findByTokenHash(hash(rawToken))
+        RefreshToken stored = repository.findByTokenHashForUpdate(hash(rawToken))
             .orElseThrow(this::invalidToken);
 
         if (stored.isRevoked()) {
