@@ -17,6 +17,8 @@
 | `SPRING_FLYWAY_URL` | em prod | `DATABASE_URL` | URL usada pelo Flyway |
 | `PORT` | não | `8080` | Porta HTTP |
 | `SPRING_PROFILES_ACTIVE` | em prod | `dev` | Perfil do Spring |
+| `OWNER_BOOTSTRAP_ENABLED` | não | `true` | Habilita a criação do usuário `OWNER` no startup |
+| `OWNER_USERNAME` / `OWNER_NAME` / `OWNER_PASSWORD` | com bootstrap habilitado | — | Credenciais iniciais do usuário `OWNER` |
 
 ## `.env` local
 
@@ -29,6 +31,9 @@ JWT_REFRESH_EXPIRATION_MS=604800000
 FRONT_URL=http://localhost:4200
 GOOGLE_ID=<client-id-do-google>
 GOOGLE_SECRET=<client-secret-do-google>
+OWNER_USERNAME=<email-ou-username-do-owner>
+OWNER_NAME=<nome-do-owner>
+OWNER_PASSWORD=<senha-forte-com-pelo-menos-12-caracteres>
 ```
 
 Gere a chave JWT com:
@@ -41,6 +46,27 @@ openssl rand -base64 32
 
 No perfil `dev`, o banco local é fixo em `localhost:5432`, com banco/usuário/senha
 `blog`/`postgres`/`postgres` (ver `docker-compose.yml`).
+
+### Bootstrap do usuário `OWNER`
+
+Ao subir com `OWNER_BOOTSTRAP_ENABLED=true` (padrão), a aplicação cria o usuário
+`OWNER` a partir de `OWNER_USERNAME`, `OWNER_NAME` e `OWNER_PASSWORD` caso ainda
+não exista. A senha é armazenada com hash BCrypt, e o processo é idempotente:
+em boots seguintes o usuário existente não é alterado.
+
+Em produção:
+
+1. Cadastre `OWNER_USERNAME`, `OWNER_NAME` e `OWNER_PASSWORD` como **secret** no
+   painel do Render (no `render.yaml` estão com `sync: false`). Use uma senha
+   forte e diferente da usada em desenvolvimento.
+2. Suba a aplicação uma vez para criar o `OWNER`.
+3. Depois de confirmar o login, você pode definir
+   `OWNER_BOOTSTRAP_ENABLED=false` e remover as variáveis `OWNER_*`: a aplicação
+   continua subindo sem elas e o usuário permanece no banco.
+
+Se o `OWNER_USERNAME` já existir com outro papel (ex.: `VISITOR`), o startup falha
+com erro explícito em vez de silenciosamente não criar o `OWNER`. Alterar
+`OWNER_PASSWORD` depois não rotaciona a senha do usuário já existente.
 
 ## Perfis
 

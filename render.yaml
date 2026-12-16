@@ -34,3 +34,11 @@ services:
         sync: false
       - key: GOOGLE_SECRET
         sync: false
+      - key: OWNER_BOOTSTRAP_ENABLED
+        value: "true"
+      - key: OWNER_USERNAME
+        sync: false
+      - key: OWNER_NAME
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
