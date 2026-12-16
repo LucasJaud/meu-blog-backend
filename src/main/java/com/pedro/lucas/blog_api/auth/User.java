@@ -1,9 +1,8 @@
 package com.pedro.lucas.blog_api.auth;
 
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.List;
-import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
@@ -11,6 +10,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import com.pedro.lucas.blog_api.auth.Oauth.OAuthIdentity;
+import com.pedro.lucas.blog_api.posts.Post;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,6 +18,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -65,4 +66,8 @@ public class User implements UserDetails{
     public String getUsername() {
         return this.username;
     }
+
+    @OneToMany(mappedBy = "user")
+    @Builder.Default
+    private List<Post> posts = new LinkedList<>();
 }
