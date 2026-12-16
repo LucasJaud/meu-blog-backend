@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -79,8 +80,13 @@ public class Webconfig {
                     "/oauth2/**",
                     "/login/oauth2/**",
                     "/actuator/health"
-                )
-                    .permitAll();
+                ).permitAll();
+                
+                auth.requestMatchers(HttpMethod.POST,"/api/v1/posts/**").hasAnyAuthority("OWNER","ADMIN");
+                auth.requestMatchers(HttpMethod.PUT,"/api/v1/posts/**").hasAnyAuthority("OWNER","ADMIN");
+                auth.requestMatchers(HttpMethod.DELETE,"/api/v1/posts/**").hasAnyAuthority("OWNER","ADMIN");
+                auth.requestMatchers(HttpMethod.GET,"/api/v1/posts/**").permitAll();
+                auth.requestMatchers("/api/v1/category/**").hasAnyAuthority("OWNER","ADMIN");
                 auth.anyRequest().authenticated();
             })
             .oauth2Login(oauth2 -> oauth2
