@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import com.pedro.lucas.blog_api.err.CategoryAlreadyExistsException;
 import com.pedro.lucas.blog_api.err.CustomResponseException;
+import com.pedro.lucas.blog_api.err.InvalidCategoryException;
 import com.pedro.lucas.blog_api.err.InvalidUserRoleException;
 import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
@@ -28,6 +29,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CategoryAlreadyExistsException.class)
     public ResponseEntity<CustomResponseException> handleCategoryAlreadyExistsException(CategoryAlreadyExistsException ex){
         return ResponseEntity.badRequest().body(buildCustomReponse(ex));
+    }
+
+    @ExceptionHandler(InvalidCategoryException.class)
+    public ResponseEntity<CustomResponseException> handlerInvalidCategoryException(InvalidCategoryException ex){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildCustomReponse(ex));
     }
 
     @ExceptionHandler(InvalidUserRoleException.class)
