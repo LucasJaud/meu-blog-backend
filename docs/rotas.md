@@ -7,6 +7,8 @@ Base local: `http://localhost:8080`. As rotas de negócio ficam sob `/api/v1`.
 
 ## Resumo
 
+### Autenticação
+
 | Método | Rota | Autenticação | Descrição |
 |---|---|---|---|
 | `GET` | `/api/v1/auth/csrf` | pública | Emite o cookie `XSRF-TOKEN` e devolve o token para o SPA |
@@ -14,6 +16,27 @@ Base local: `http://localhost:8080`. As rotas de negócio ficam sob `/api/v1`.
 | `POST` | `/api/v1/auth/login` | pública | Login com usuário/senha e `Set-Cookie` do refresh |
 | `POST` | `/api/v1/auth/refresh` | cookie | Renova o access token e rotaciona o cookie |
 | `POST` | `/api/v1/auth/logout` | cookie | Revoga o refresh e limpa o cookie |
+
+### Posts
+
+| Método | Rota | Autenticação | Descrição |
+|---|---|---|---|
+| `GET` | `/api/v1/posts` | pública | Lista posts; aceita filtros e paginação |
+| `GET` | `/api/v1/posts/{slug}` | pública | Busca um post pelo slug |
+| `POST` | `/api/v1/posts` | `OWNER` ou `ADMIN` | Cria um post |
+
+### Categorias
+
+| Método | Rota | Autenticação | Descrição |
+|---|---|---|---|
+| `GET` | `/api/v1/category` | pública | Lista categorias |
+| `POST` | `/api/v1/category` | `OWNER` ou `ADMIN` | Cria uma categoria |
+| `DELETE` | `/api/v1/category/{id}` | `OWNER` ou `ADMIN` | Exclui uma categoria |
+
+### OAuth e infraestrutura
+
+| Método | Rota | Autenticação | Descrição |
+|---|---|---|---|
 | `GET` | `/oauth2/authorization/google` | pública | Inicia o login com Google |
 | `GET` | `/login/oauth2/code/google` | pública | Callback do Google (uso interno) |
 | `GET` | `/actuator/health` | pública | Health check |
@@ -128,6 +151,97 @@ Cookie: refresh_token=<opaco>
 
 Sem corpo. Resposta `204 No Content`, revogando o token apresentado e limpando o cookie
 (`Max-Age=0`). É idempotente: sem cookie ou com token já revogado continua `204`.
+
+## Posts
+
+### Listar posts
+
+```http
+GET /api/v1/posts?category=Tecnologia&tag=java&page=0&size=10
+```
+
+Os filtros `category` e `tag` são opcionais. A listagem é pública e paginada.
+
+### Buscar post pelo slug
+
+```http
+GET /api/v1/posts/meu-primeiro-post
+```
+
+Resposta `200 OK`:
+
+```json
+{
+  "id": 1,
+  "slug": "meu-primeiro-post",
+  "title": "Meu primeiro post",
+  "content": "Conteúdo do post",
+  "category": {
+    "id": 1,
+    "name": "Tecnologia"
+  },
+  "createdAt": "2026-12-17T12:00:00Z",
+  "updatedAt": "2026-12-17T12:00:00Z"
+}
+```
+
+Retorna `404` se não houver post com esse slug.
+
+### Criar post
+
+Requer access token de usuário com autoridade `OWNER` ou `ADMIN`.
+
+```http
+POST /api/v1/posts
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "title": "Meu primeiro post",
+  "content": "Conteúdo do post",
+  "category": "Tecnologia"
+}
+```
+
+Resposta `201 Created`, com os dados do post incluindo o `slug` gerado a partir do
+título. Use esse valor na rota de busca por slug.
+
+## Categorias
+
+### Listar categorias
+
+```http
+GET /api/v1/category
+```
+
+Rota pública; retorna a lista de categorias.
+
+### Criar categoria
+
+Requer access token de usuário com autoridade `OWNER` ou `ADMIN`.
+
+```http
+POST /api/v1/category
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "category": "Tecnologia"
+}
+```
+
+Resposta `201 Created`, sem corpo.
+
+### Excluir categoria
+
+Requer access token de usuário com autoridade `OWNER` ou `ADMIN`.
+
+```http
+DELETE /api/v1/category/1
+Authorization: Bearer <access-token>
+```
+
+Resposta `204 No Content`.
 
 ## Health check
 
