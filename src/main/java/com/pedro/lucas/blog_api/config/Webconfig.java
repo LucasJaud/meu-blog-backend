@@ -3,6 +3,8 @@ package com.pedro.lucas.blog_api.config;
 import com.pedro.lucas.blog_api.auth.Oauth.OAuthSucessHandler;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,7 +20,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -31,6 +32,8 @@ import com.pedro.lucas.blog_api.auth.jwt.JwtAuthenticationFilter;
 @Configuration 
 @EnableWebSecurity 
 public class Webconfig {
+
+    private static final Logger logger = LoggerFactory.getLogger(Webconfig.class);
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final OAuthSucessHandler oAuthSuccessHandler;
@@ -51,24 +54,32 @@ public class Webconfig {
 
     @Value("${app.auth.csrf-cookie.http-only:true}")
     private boolean csrfCookieHttpOnly;
+
+    @Value("${app.auth.csrf-enabled:true}")
+    private boolean csrfEnabled;
     
     @Bean 
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
-        csrfTokenRepository.setCookieCustomizer(cookie -> cookie
-            .httpOnly(csrfCookieHttpOnly)
-            .secure(csrfCookieSecure)
-            .sameSite(csrfCookieSameSite));
+        if (csrfEnabled) {
+            CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
+            csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+                .httpOnly(csrfCookieHttpOnly)
+                .secure(csrfCookieSecure)
+                .sameSite(csrfCookieSameSite));
 
-        http
-            .csrf(csrf -> csrf
+            http.csrf(csrf -> csrf
                 .csrfTokenRepository(csrfTokenRepository)
                 // O SPA recebe o token bruto via GET /api/v1/auth/csrf e o devolve
                 // no header X-XSRF-TOKEN. Sem BREACH (sem XOR) o token do corpo
                 // bate com o valor persistido no cookie.
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                 .ignoringRequestMatchers(this::isJwtRequest)
-            )
+            );
+        } else {
+            http.csrf(csrf -> csrf.disable());
+        }
+
+        http
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> {
                 auth.requestMatchers(
@@ -94,8 +105,28 @@ public class Webconfig {
                 .failureUrl(frontUrl + "/oauth/failure?reason=oauth_failed")
             )
             .exceptionHandling(exception -> exception
-                .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    logger.warn(
+                        "Access denied for {} {} from {}: {} - {}",
+                        request.getMethod(),
+                        request.getRequestURI(),
+                        request.getRemoteAddr(),
+                        accessDeniedException.getClass().getSimpleName(),
+                        accessDeniedException.getMessage()
+                    );
+                    response.sendError(HttpStatus.FORBIDDEN.value(), "Forbidden");
+                })
+                .defaultAuthenticationEntryPointFor(
+                    (request, response, authException) -> {
+                        logger.warn(
+                            "Unauthenticated request: {} {} from {}",
+                            request.getMethod(),
+                            request.getRequestURI(),
+                            request.getRemoteAddr()
+                        );
+                        response.sendError(HttpStatus.UNAUTHORIZED.value());
+                    },
+                    PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

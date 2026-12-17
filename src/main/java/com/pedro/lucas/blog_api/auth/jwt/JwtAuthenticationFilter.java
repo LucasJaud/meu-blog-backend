@@ -59,7 +59,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         } catch (JwtException | IllegalArgumentException exception) {
             SecurityContextHolder.clearContext();
-            logger.debug("Could not authenticate bearer token");
+            logger.warn(
+                "Could not authenticate bearer token for {} {} from {}: {}",
+                request.getMethod(),
+                request.getRequestURI(),
+                request.getRemoteAddr(),
+                exception.getClass().getSimpleName()
+            );
+            logger.debug("Bearer token authentication failure", exception);
         }
 
         filterChain.doFilter(request, response);

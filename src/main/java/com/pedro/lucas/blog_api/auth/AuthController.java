@@ -1,5 +1,7 @@
 package com.pedro.lucas.blog_api.auth;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +22,7 @@ import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenCookie;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
@@ -27,6 +30,7 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/v1/auth") 
 public class AuthController {
 
+    private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
     private static final String NO_STORE = "no-store";
 
     private final AuthService service;
@@ -44,6 +48,9 @@ public class AuthController {
     @GetMapping("/csrf")
     public ResponseEntity<CsrfTokenResponse> csrf(CsrfToken csrfToken, HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, NO_STORE);
+        if (csrfToken == null) {
+            return ResponseEntity.noContent().build();
+        }
         return ResponseEntity.ok(
             new CsrfTokenResponse(csrfToken.getHeaderName(), csrfToken.getToken())
         );
@@ -93,7 +100,17 @@ public class AuthController {
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<Void> handleAuthenticationException() {
+    public ResponseEntity<Void> handleAuthenticationException(
+        AuthenticationException exception,
+        HttpServletRequest request
+    ) {
+        logger.warn(
+            "Authentication failed for {} {} from {}: {}",
+            request.getMethod(),
+            request.getRequestURI(),
+            request.getRemoteAddr(),
+            exception.getMessage()
+        );
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
