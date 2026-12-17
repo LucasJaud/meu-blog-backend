@@ -1,17 +1,19 @@
 package com.pedro.lucas.blog_api.config;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.ObjectError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import com.pedro.lucas.blog_api.err.CategoryAlreadyExistsException;
 import com.pedro.lucas.blog_api.err.CustomResponseException;
+import com.pedro.lucas.blog_api.err.InvalidUserRoleException;
 import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
-
-import jakarta.servlet.http.HttpServletRequest;
 
 @ControllerAdvice 
 public class GlobalExceptionHandler {
@@ -26,6 +28,26 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CategoryAlreadyExistsException.class)
     public ResponseEntity<CustomResponseException> handleCategoryAlreadyExistsException(CategoryAlreadyExistsException ex){
         return ResponseEntity.badRequest().body(buildCustomReponse(ex));
+    }
+
+    @ExceptionHandler(InvalidUserRoleException.class)
+    public ResponseEntity<CustomResponseException> handleInvalidUserRoleException(InvalidUserRoleException ex){
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(buildCustomReponse(ex));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<CustomResponseException> handlerMethodArgumentNotValidException(MethodArgumentNotValidException ex){
+        String message = ex.getBindingResult().getAllErrors().stream()
+            .map(ObjectError::getDefaultMessage)
+            .filter(Objects::nonNull)
+            .findFirst()
+            .orElse("Requisição inválida");
+        CustomResponseException response = new CustomResponseException(
+            ex.getClass().toString(),
+            message,
+            Instant.now()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     private CustomResponseException buildCustomReponse(Exception ex){

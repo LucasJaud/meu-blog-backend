@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+
 
 
 @RestController
@@ -30,7 +32,7 @@ public class CategoryController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> createCategory(@RequestBody String category){
+    public ResponseEntity<Void> createCategory(@RequestBody @Valid CategoryRequest category){
         service.createCategory(category);
         return ResponseEntity.status(HttpStatus.CREATED).body(null);
     }

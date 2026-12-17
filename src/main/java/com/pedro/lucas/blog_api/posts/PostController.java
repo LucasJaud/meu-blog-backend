@@ -1,11 +1,16 @@
 package com.pedro.lucas.blog_api.posts;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.pedro.lucas.blog_api.posts.tag.TagService;
 
 import jakarta.validation.Valid;
 
@@ -14,16 +19,21 @@ import jakarta.validation.Valid;
 public class PostController {
 
     private final PostService service;
-    private final TagService tagService;
 
-    public PostController(PostService service, TagService tagService){
+    public PostController(PostService service){
         this.service = service;
-        this.tagService = tagService;
     }
 
-    public ResponseEntity<PostDTO> createPost(@RequestBody @Valid PostRequest request){
+    @PostMapping
+    public ResponseEntity<PostDTO> createPost(@RequestBody @Valid PostRequest request, Authentication authentication){
+        PostDTO postDTO = service.handlePostCreation(request, authentication.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(postDTO);
+    }
 
-        return ResponseEntity.created(null).build();
+    @GetMapping
+    public ResponseEntity<Page<PostDTO>> getPosts(@ModelAttribute PostFilterRequest filters,
+        Pageable pageable){
+        return ResponseEntity.ok(service.getPostsWithFilters(filters, pageable));
     }
 
     

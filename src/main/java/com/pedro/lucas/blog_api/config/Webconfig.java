@@ -55,7 +55,7 @@ public class Webconfig {
     @Value("${app.auth.csrf-cookie.http-only:true}")
     private boolean csrfCookieHttpOnly;
 
-    @Value("${app.auth.csrf-enabled:true}")
+    @Value("${app.auth.csrf-enabled}")
     private boolean csrfEnabled;
     
     @Bean 
@@ -69,9 +69,6 @@ public class Webconfig {
 
             http.csrf(csrf -> csrf
                 .csrfTokenRepository(csrfTokenRepository)
-                // O SPA recebe o token bruto via GET /api/v1/auth/csrf e o devolve
-                // no header X-XSRF-TOKEN. Sem BREACH (sem XOR) o token do corpo
-                // bate com o valor persistido no cookie.
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                 .ignoringRequestMatchers(this::isJwtRequest)
             );
@@ -90,7 +87,8 @@ public class Webconfig {
                     "/api/v1/auth/logout",
                     "/oauth2/**",
                     "/login/oauth2/**",
-                    "/actuator/health"
+                    "/actuator/health",
+                    "/error"
                 ).permitAll();
                 
                 auth.requestMatchers(HttpMethod.POST,"/api/v1/posts/**").hasAnyAuthority("OWNER","ADMIN");

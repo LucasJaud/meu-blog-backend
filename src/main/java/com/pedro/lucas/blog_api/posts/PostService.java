@@ -1,14 +1,95 @@
 package com.pedro.lucas.blog_api.posts;
 
+import java.time.Instant;
+import java.util.Set;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+
+import com.pedro.lucas.blog_api.auth.Role;
+import com.pedro.lucas.blog_api.auth.User;
+import com.pedro.lucas.blog_api.auth.UserRepository;
+import com.pedro.lucas.blog_api.err.InvalidUserRoleException;
+import com.pedro.lucas.blog_api.posts.category.Category;
+import com.pedro.lucas.blog_api.posts.category.CategoryRepository;
+import com.pedro.lucas.blog_api.posts.category.CategoryService;
+import com.pedro.lucas.blog_api.posts.tag.Tag;
+import com.pedro.lucas.blog_api.posts.tag.TagService;
+
+import jakarta.transaction.Transactional;
 
 @Service
 public class PostService {
 
     private final PostRepository repository;
+    private final CategoryService categoryService;
+    private final TagService tagService;
+    private final UserRepository userRepository;
     
-    public PostService(PostRepository repository){
+    public PostService(
+        PostRepository repository,
+        CategoryService categoryService,
+        TagService tagService,
+        UserRepository userRepository
+    ){
         this.repository = repository;
+        this.categoryService = categoryService;
+        this.tagService = tagService;
+        this.userRepository = userRepository;
     }
-    
+
+    public Post createPost(PostRequest request, Category category, Set<Tag> tags, User user){
+        Post newPost = new Post();
+        newPost.setCategory(category);
+        newPost.setTitle(request.title());
+        newPost.setTextBody(request.content());
+        newPost.setCreatedAt(Instant.now());
+        newPost.setUpdatedAt(Instant.now());
+        newPost.setUser(user);
+        newPost.setTags(tags);
+
+        return repository.save(newPost);
+    }
+
+    @Transactional
+    public PostDTO handlePostCreation(PostRequest request, String username){
+        Category category = categoryService.findCategoryByName(request.category());
+        Set<Tag> tags = tagService.extractTags(request.content());
+        Set<Tag> persistentTags = tagService.saveTags(tags);
+        User user = getAndValidateUser(username);
+        Post savedPost = createPost(request, category, persistentTags, user);
+
+        return new PostDTO(
+            savedPost.getId(),
+            savedPost.getTitle(),
+            savedPost.getTextBody(),
+            savedPost.getCategory(),
+            savedPost.getCreatedAt(),
+            savedPost.getUpdatedAt()
+         );
+    }
+
+    private User getAndValidateUser(String username) throws UsernameNotFoundException,InvalidUserRoleException{
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException("usuario nao encontrado!"));
+        if(!user.getRole().equals(Role.OWNER) && !user.getRole().equals(Role.ADMIN)){
+            throw new InvalidUserRoleException("Usuario nao tem permissao para criar posts!");
+        }
+        return user;
+    }
+
+    public Page<PostDTO> getPostsWithFilters(PostFilterRequest filters, Pageable pageable){
+        return repository.findAll(PostSpecification.withFilter(filters), pageable)
+        .map(post -> new PostDTO(
+            post.getId(),
+            post.getTitle(),
+            post.getTextBody(),
+            post.getCategory(),
+            post.getCreatedAt(),
+            post.getUpdatedAt()));
+
+    }
+
 }
