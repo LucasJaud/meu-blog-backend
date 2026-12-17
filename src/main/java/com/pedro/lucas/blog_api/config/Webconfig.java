@@ -95,7 +95,10 @@ public class Webconfig {
                 auth.requestMatchers(HttpMethod.PUT,"/api/v1/posts/**").hasAnyAuthority("OWNER","ADMIN");
                 auth.requestMatchers(HttpMethod.DELETE,"/api/v1/posts/**").hasAnyAuthority("OWNER","ADMIN");
                 auth.requestMatchers(HttpMethod.GET,"/api/v1/posts/**").permitAll();
-                auth.requestMatchers("/api/v1/category/**").hasAnyAuthority("OWNER","ADMIN");
+                auth.requestMatchers(HttpMethod.POST,"/api/v1/category/**").hasAnyAuthority("OWNER","ADMIN");
+                auth.requestMatchers(HttpMethod.PUT,"/api/v1/category/**").hasAnyAuthority("OWNER","ADMIN");
+                auth.requestMatchers(HttpMethod.DELETE,"/api/v1/category/**").hasAnyAuthority("OWNER","ADMIN");
+                auth.requestMatchers(HttpMethod.GET,"/api/v1/category/**").permitAll();
                 auth.anyRequest().authenticated();
             })
             .oauth2Login(oauth2 -> oauth2
