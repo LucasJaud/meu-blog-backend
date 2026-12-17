@@ -76,7 +76,7 @@ class AuthControllerTest {
                 .content(requestJson))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").value(7))
-            .andExpect(jsonPath("$.email").value("reader"))
+            .andExpect(jsonPath("$.username").value("reader"))
             .andExpect(jsonPath("$.name").value("Reader"))
             .andExpect(jsonPath("$.role").value("VISITOR"));
     }
