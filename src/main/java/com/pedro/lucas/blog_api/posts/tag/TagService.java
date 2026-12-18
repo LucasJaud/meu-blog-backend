@@ -39,7 +39,7 @@ public class TagService {
         Set<Tag> newTags = new HashSet<>();
         Set<Tag> allTags = new HashSet<>();
         for(Tag tag : tags){
-            Optional<Tag> foundTag = repository.findByName(tag.getName());
+            Optional<Tag> foundTag = repository.findByName(tag.getName().toLowerCase());
             if(foundTag.isEmpty()){
                 newTags.add(tag);
                 continue;
