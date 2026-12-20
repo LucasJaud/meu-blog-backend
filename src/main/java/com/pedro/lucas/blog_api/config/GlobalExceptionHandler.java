@@ -3,18 +3,13 @@ package com.pedro.lucas.blog_api.config;
 import java.time.Instant;
 import java.util.Objects;
 
+import com.pedro.lucas.blog_api.err.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-
-import com.pedro.lucas.blog_api.err.CategoryAlreadyExistsException;
-import com.pedro.lucas.blog_api.err.CustomResponseException;
-import com.pedro.lucas.blog_api.err.InvalidCategoryException;
-import com.pedro.lucas.blog_api.err.InvalidUserRoleException;
-import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
 @ControllerAdvice 
 public class GlobalExceptionHandler {
@@ -54,6 +49,11 @@ public class GlobalExceptionHandler {
             Instant.now()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(InvalidUsernameOrPasswordException.class)
+    public ResponseEntity<CustomResponseException> handleInvalidUsernameOrPasswordException(InvalidUsernameOrPasswordException ex){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildCustomReponse(ex));
     }
 
     private CustomResponseException buildCustomReponse(Exception ex){

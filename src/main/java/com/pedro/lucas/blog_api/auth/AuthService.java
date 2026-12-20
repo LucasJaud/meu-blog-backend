@@ -1,8 +1,10 @@
 package com.pedro.lucas.blog_api.auth;
 
+import com.pedro.lucas.blog_api.err.InvalidUsernameOrPasswordException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -55,11 +57,15 @@ public class AuthService {
     }
 
     public AuthResult login(String username, String password) {
-        var authentication = authenticationManager.authenticate(
-            UsernamePasswordAuthenticationToken.unauthenticated(username, password)
-        );
-        User user = (User) authentication.getPrincipal();
-        return new AuthResult(buildAuthResponse(user), refreshTokenService.issue(user));
+        try {
+            var authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(username, password)
+            );
+            User user = (User) authentication.getPrincipal();
+            return new AuthResult(buildAuthResponse(user), refreshTokenService.issue(user));
+        } catch (AuthenticationException e) {
+            throw new InvalidUsernameOrPasswordException("Email ou senha invalidos!");
+        }
     }
 
     public AuthResult refresh(String rawRefreshToken) {

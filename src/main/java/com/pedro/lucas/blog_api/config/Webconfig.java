@@ -3,9 +3,11 @@ package com.pedro.lucas.blog_api.config;
 import com.pedro.lucas.blog_api.auth.Oauth.OAuthSucessHandler;
 import java.util.List;
 
+import com.pedro.lucas.blog_api.ratelimit.RateLimitFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -37,10 +39,12 @@ public class Webconfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final OAuthSucessHandler oAuthSuccessHandler;
+    private final RateLimitFilter rateLimitFilter;
 
-    public Webconfig(JwtAuthenticationFilter jwtAuthenticationFilter, OAuthSucessHandler oAuthSucessHandler) {
+    public Webconfig(JwtAuthenticationFilter jwtAuthenticationFilter, OAuthSucessHandler oAuthSucessHandler, RateLimitFilter rateLimitFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.oAuthSuccessHandler = oAuthSucessHandler;
+        this.rateLimitFilter = rateLimitFilter;
     }
 
     @Value("${front.url}") 
@@ -131,6 +135,7 @@ public class Webconfig {
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(rateLimitFilter,  JwtAuthenticationFilter.class);
         return http.build();
     }
 
@@ -177,4 +182,10 @@ public class Webconfig {
         return new BCryptPasswordEncoder(12);
     }
 
+    @Bean
+    FilterRegistrationBean<JwtAuthenticationFilter> jwtAuthenticationFilterRegistration(JwtAuthenticationFilter filter){
+        FilterRegistrationBean<JwtAuthenticationFilter>  registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return  registration;
+    }
 }
