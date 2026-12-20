@@ -169,11 +169,11 @@ class SecurityFilterChainTest {
     void register_unauthenticated_returns201() throws Exception {
         // Given
         when(authService.register(any(RegisterRequest.class)))
-            .thenReturn(new UserResponse(7, "reader", "Reader", Role.VISITOR));
+            .thenReturn(new UserResponse(7, "reader@example.com", "Reader", Role.VISITOR));
         String requestJson = """
             {
                 "name": "Reader",
-                "username": "reader",
+                "username": "reader@example.com",
                 "password": "password123"
             }
             """;
@@ -195,7 +195,7 @@ class SecurityFilterChainTest {
         String requestJson = """
             {
                 "name": "Reader",
-                "username": "reader",
+                "username": "reader@example.com",
                 "password": "password123"
             }
             """;

@@ -65,7 +65,29 @@ class AuthControllerTest {
     void register_validRequest_returns201WithUserJson() throws Exception {
         // Given
         when(authService.register(any(RegisterRequest.class)))
-            .thenReturn(new UserResponse(7, "reader", "Reader", Role.VISITOR));
+            .thenReturn(new UserResponse(7, "reader@example.com", "Reader", Role.VISITOR));
+        String requestJson = """
+            {
+                "name": "Reader",
+                "username": "reader@example.com",
+                "password": "password123"
+            }
+            """;
+
+        // When-Then
+        mockMvc.perform(post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id").value(7))
+            .andExpect(jsonPath("$.username").value("reader@example.com"))
+            .andExpect(jsonPath("$.name").value("Reader"))
+            .andExpect(jsonPath("$.role").value("VISITOR"));
+    }
+
+    @Test
+    void register_usernameNotEmail_returns400() throws Exception {
+        // Given
         String requestJson = """
             {
                 "name": "Reader",
@@ -78,11 +100,14 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.id").value(7))
-            .andExpect(jsonPath("$.username").value("reader"))
-            .andExpect(jsonPath("$.name").value("Reader"))
-            .andExpect(jsonPath("$.role").value("VISITOR"));
+            .andExpect(status().isBadRequest())
+            .andExpect(result -> {
+                MethodArgumentNotValidException actualException =
+                    (MethodArgumentNotValidException) result.getResolvedException();
+                assertThat(actualException).isNotNull();
+                assertThat(actualException.getBindingResult().getFieldError("username").getDefaultMessage())
+                    .isEqualTo("Informe um e-mail válido");
+            });
     }
 
     @Test
@@ -91,7 +116,7 @@ class AuthControllerTest {
         String requestJson = """
             {
                 "name": "Reader",
-                "username": "reader",
+                "username": "reader@example.com",
                 "password": "1234567"
             }
             """;
@@ -118,7 +143,7 @@ class AuthControllerTest {
         String requestJson = """
             {
                 "name": "Reader",
-                "username": "reader",
+                "username": "reader@example.com",
                 "password": "password123"
             }
             """;
