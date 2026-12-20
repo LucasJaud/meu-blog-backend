@@ -167,6 +167,10 @@ public class WebConfig {
             List.of("Authorization", "Content-Type", "X-XSRF-TOKEN")
         );
 
+        configuration.setExposedHeaders(
+            List.of(HttpHeaders.RETRY_AFTER)
+        );
+
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 

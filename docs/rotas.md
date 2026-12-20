@@ -243,6 +243,36 @@ Authorization: Bearer <access-token>
 
 Resposta `204 No Content`.
 
+## Rate limit
+
+As requisições são limitadas por IP do cliente, em dois grupos:
+
+- **Autenticação**: rotas sob `/api/v1/auth/**`.
+- **Aplicação**: demais rotas.
+
+Os limites são configuráveis por ambiente:
+
+| Ambiente | Propriedade | Padrão |
+|---|---|---|
+| `dev` | `app.ratelimit.auth.capacity` / `app.ratelimit.auth.duration-refill` | `5` req a cada `1` min |
+| `dev` | `app.ratelimit.application.capacity` / `app.ratelimit.application.duration-refill` | `10` req a cada `1` min |
+| `prod` | `RATE_LIMIT_AUTH_CAPACITY` / `RATE_LIMIT_AUTH_REFILL_MINUTES` | `10` req a cada `1` min |
+| `prod` | `RATE_LIMIT_APP_CAPACITY` / `RATE_LIMIT_APP_REFILL_MINUTES` | `30` req a cada `1` min |
+
+O limite é reposto intervaladamente (a cota inteira volta após o período configurado).
+Requisições `OPTIONS` (preflight CORS) e `GET /actuator/health` não são contabilizadas.
+
+Ao exceder o limite, a API responde `429 Too Many Requests` com o header `Retry-After`
+(em segundos, exposto via CORS para o frontend):
+
+```http
+HTTP/1.1 429 Too Many Requests
+Content-Type: application/json;charset=UTF-8
+Retry-After: 42
+
+{"message":"Limite de requisições excedido!"}
+```
+
 ## Health check
 
 ```http
