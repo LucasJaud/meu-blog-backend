@@ -53,7 +53,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             response.getWriter().write("{\"message\":\"Limite de requisições excedido!\"}");
             response.flushBuffer();
 
-            log.warn("IP {} passou do limite de requests na rota {}",clientId, url);
+            log.warn("IP {} passou do limite de requisições na rota {}",clientId, url);
             return;
         }
         filterChain.doFilter(request, response);

@@ -96,7 +96,7 @@ O access token continua válido até expirar, pois é stateless.
 1. O front redireciona para `GET /oauth2/authorization/google` (rotas sob `/oauth2/**` são públicas).
 2. O Google autentica e retorna para `/login/oauth2/code/google`.
 3. `OAuthUserService` localiza ou cria o usuário e o vínculo em `tb_oauth_identity`.
-4. `OAuthSucessHandler` emite o access token, grava o refresh token em cookie `HttpOnly`
+4. `OAuthSuccessHandler` emite o access token, grava o refresh token em cookie `HttpOnly`
    (`Set-Cookie`) e redireciona para:
 
 ```

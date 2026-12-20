@@ -47,8 +47,8 @@ public class TagService {
             allTags.add(foundTag.get());
         }
 
-        List<Tag> SavedTags = repository.saveAll(newTags);
-        allTags.addAll(SavedTags);
+        List<Tag> savedTags = repository.saveAll(newTags);
+        allTags.addAll(savedTags);
         return allTags;
     }
 }

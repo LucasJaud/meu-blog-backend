@@ -23,10 +23,10 @@ public class RefreshTokenCookie {
         @Value("${jwt.refresh-expiration-ms:604800000}") long expirationMillis
     ) {
         if (expirationMillis <= 0) {
-            throw new IllegalArgumentException("Refresh token expiration must be greater than zero");
+            throw new IllegalArgumentException("A expiração do refresh token deve ser maior que zero");
         }
         if ("None".equalsIgnoreCase(sameSite) && !secure) {
-            throw new IllegalArgumentException("SameSite=None requires a Secure refresh cookie");
+            throw new IllegalArgumentException("SameSite=None exige um cookie de refresh seguro");
         }
         this.path = path;
         this.secure = secure;

@@ -29,7 +29,7 @@ public class JwtService {
     ) {
         this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64Secret));
         if (expirationMillis <= 0) {
-            throw new IllegalArgumentException("JWT expiration must be greater than zero");
+            throw new IllegalArgumentException("A expiração do JWT deve ser maior que zero");
         }
         this.expirationMillis = expirationMillis;
     }
@@ -51,7 +51,7 @@ public class JwtService {
         String username = claims.getSubject();
         String roleName = claims.get("role", String.class);
         if (username == null || roleName == null) {
-            throw new JwtException("JWT is missing required claims");
+            throw new JwtException("O JWT está sem as claims obrigatórias");
         }
         return new JwtIdentity(username, Role.valueOf(roleName));
     }

@@ -20,7 +20,7 @@ public class CategoryService {
 
     public void createCategory(CategoryRequest categoryRequest) throws CategoryAlreadyExistsException{
         if(repository.findByName(categoryRequest.category()).isPresent()){
-            throw new CategoryAlreadyExistsException("Categoria ja existe!");
+            throw new CategoryAlreadyExistsException("Categoria já existe!");
         }
 
         Category newCategory = new Category();
@@ -30,7 +30,7 @@ public class CategoryService {
 
     public Category findCategoryByName(String name){
         return repository.findByName(name)
-            .orElseThrow(() -> new InvalidCategoryException("Categoria nao existe!"));
+            .orElseThrow(() -> new InvalidCategoryException("Categoria não existe!"));
     }
 
     public List<Category> getAllCategories(){

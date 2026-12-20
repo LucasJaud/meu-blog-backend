@@ -76,7 +76,7 @@ public class AuthController {
         HttpServletResponse response
     ) {
         if (refreshToken == null || refreshToken.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing refresh token");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "refresh token vazio!");
         }
 
         AuthService.AuthResult result = service.refresh(refreshToken);
@@ -105,7 +105,7 @@ public class AuthController {
         HttpServletRequest request
     ) {
         logger.warn(
-            "Authentication failed for {} {} from {}: {}",
+            "Autenticacao falhou em {} {} por {}: {}",
             request.getMethod(),
             request.getRequestURI(),
             request.getRemoteAddr(),

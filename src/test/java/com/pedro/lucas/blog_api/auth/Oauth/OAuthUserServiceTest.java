@@ -134,7 +134,7 @@ class OAuthUserServiceTest {
         // When-Then
         assertThatThrownBy(() -> oAuthUserService.findOrCreate("google", oidcUser))
             .isInstanceOf(InvalidOAuthEmailException.class)
-            .hasMessage("OAuth provider did not return a verified email");
+            .hasMessage("O provedor OAuth não retornou um e-mail verificado");
         verifyNoInteractions(userRepository);
     }
 
@@ -150,7 +150,7 @@ class OAuthUserServiceTest {
         // When-Then
         assertThatThrownBy(() -> oAuthUserService.findOrCreate("google", oidcUser))
             .isInstanceOf(InvalidOAuthEmailException.class)
-            .hasMessage("OAuth provider did not return a verified email");
+            .hasMessage("O provedor OAuth não retornou um e-mail verificado");
         verify(userRepository, never()).findByUsername(anyString());
         verify(userRepository, never()).save(any(User.class));
     }

@@ -81,7 +81,7 @@ class RefreshTokenCookieTest {
     void constructor_sameSiteNoneWithoutSecure_throwsIllegalArgument() {
         assertThatThrownBy(() -> new RefreshTokenCookie("/api/v1/auth", false, "None", REFRESH_EXPIRATION_MS))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("SameSite=None requires a Secure refresh cookie");
+            .hasMessage("SameSite=None exige um cookie de refresh seguro");
     }
 
     @Test

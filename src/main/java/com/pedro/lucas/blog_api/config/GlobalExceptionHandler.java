@@ -53,7 +53,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidUsernameOrPasswordException.class)
     public ResponseEntity<CustomResponseException> handleInvalidUsernameOrPasswordException(InvalidUsernameOrPasswordException ex){
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildCustomReponse(ex));
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(buildCustomReponse(ex));
     }
 
     private CustomResponseException buildCustomReponse(Exception ex){

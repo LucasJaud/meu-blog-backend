@@ -29,9 +29,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 @Component
-public class OAuthSucessHandler implements AuthenticationSuccessHandler{
+public class OAuthSuccessHandler implements AuthenticationSuccessHandler{
     
-    private static final Logger logger = LoggerFactory.getLogger(OAuthSucessHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(OAuthSuccessHandler.class);
 
     private final OAuthUserService oAuthUserService;
     private final JwtService jwtService;
@@ -47,7 +47,7 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
     @Value("${server.servlet.session.cookie.same-site:lax}")
     private String sessionCookieSameSite = "Lax";
 
-    public OAuthSucessHandler(
+    public OAuthSuccessHandler(
         OAuthUserService oAuthUserService,
         JwtService jwtService,
         RefreshTokenService refreshTokenService,
@@ -78,15 +78,15 @@ public class OAuthSucessHandler implements AuthenticationSuccessHandler{
             response.sendRedirect(frontUrl + "/oauth/callback#token=" + jwt);
         } catch (UsernameAlreadyExistsException ex) {
             invalidateSession(request, response);
-            logger.error("Error: {} for user: {}", ex, oidc.getEmail());
+            logger.error("Erro: {} para o usuário: {}", ex, oidc.getEmail());
             response.sendRedirect(frontUrl + "/oauth/callback?error=username_already_exists");
         } catch (InvalidOAuthEmailException ex) {
             invalidateSession(request, response);
-            logger.warn("OAuth login rejected: {}", ex.getMessage());
+            logger.warn("Login OAuth rejeitado: {}", ex.getMessage());
             response.sendRedirect(frontUrl + "/oauth/callback?error=invalid_email");
         } catch (Exception ex){
             invalidateSession(request, response);
-            logger.error("Error: {} caused by {}", ex, ex.getMessage());
+            logger.error("Erro: {} causado por {}", ex, ex.getMessage());
             response.sendRedirect(frontUrl + "/oauth/callback?error=oauth_failed");
         }
     }

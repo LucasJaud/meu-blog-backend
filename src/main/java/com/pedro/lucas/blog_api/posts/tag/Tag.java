@@ -23,7 +23,7 @@ public class Tag {
     private Integer id;
 
     @Column(unique = true, nullable = false, length = 40)
-    @Size(max = 40, message = "tag name maximum length is 40 characters")
+    @Size(max = 40, message = "o nome da tag deve ter no máximo 40 caracteres")
     private String name;
 
 }

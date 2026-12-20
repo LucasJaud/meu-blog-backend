@@ -21,7 +21,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,6 +33,8 @@ import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenCookie;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
+import com.pedro.lucas.blog_api.err.InvalidUsernameOrPasswordException;
+import com.pedro.lucas.blog_api.ratelimit.RateLimitService;
 
 import jakarta.servlet.http.Cookie;
 
@@ -56,6 +57,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private JwtService jwtService;
+
+    @MockitoBean
+    private RateLimitService rateLimitService;
 
     @Test
     void register_validRequest_returns201WithUserJson() throws Exception {
@@ -110,7 +114,7 @@ class AuthControllerTest {
     void register_existingUsername_returns409() throws Exception {
         // Given
         when(authService.register(any(RegisterRequest.class)))
-            .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Username is already registered"));
+            .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Nome de usuário já cadastrado"));
         String requestJson = """
             {
                 "name": "Reader",
@@ -188,7 +192,7 @@ class AuthControllerTest {
     void login_badCredentials_returns401() throws Exception {
         // Given
         when(authService.login("reader", "wrong"))
-            .thenThrow(new BadCredentialsException("Bad credentials"));
+            .thenThrow(new InvalidUsernameOrPasswordException("E-mail ou senha inválidos!"));
         String requestJson = """
             {
                 "username": "reader",
@@ -200,7 +204,8 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.msg").value("E-mail ou senha inválidos!"));
     }
 
     @Test
@@ -237,7 +242,7 @@ class AuthControllerTest {
     void refresh_invalidCookie_returns401() throws Exception {
         // Given
         when(authService.refresh("invalid-token"))
-            .thenThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
+            .thenThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token inválido"));
 
         // When-Then
         mockMvc.perform(post("/api/v1/auth/refresh")

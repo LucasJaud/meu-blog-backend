@@ -3,7 +3,7 @@ package com.pedro.lucas.blog_api.auth.DTOs;
 import jakarta.validation.constraints.NotBlank;
 
 public record LoginRequest(
-    @NotBlank(message = "username cannot be blank") String username,
-    @NotBlank(message = "password cannot be blank")  String password) {
+    @NotBlank(message = "nome de usuário não pode estar em branco") String username,
+    @NotBlank(message = "senha não pode estar em branco")  String password) {
     
 }

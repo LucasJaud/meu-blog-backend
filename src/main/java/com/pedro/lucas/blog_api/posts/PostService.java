@@ -77,9 +77,9 @@ public class PostService {
     }
 
     private User getAndValidateUser(String username) throws UsernameNotFoundException,InvalidUserRoleException{
-        User user = userRepository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException("usuario nao encontrado!"));
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado!"));
         if(!user.getRole().equals(Role.OWNER) && !user.getRole().equals(Role.ADMIN)){
-            throw new InvalidUserRoleException("Usuario nao tem permissao para criar posts!");
+            throw new InvalidUserRoleException("Usuário não tem permissão para criar posts!");
         }
         return user;
     }

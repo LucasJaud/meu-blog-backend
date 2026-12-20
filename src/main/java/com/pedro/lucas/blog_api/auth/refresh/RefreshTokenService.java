@@ -34,10 +34,10 @@ public class RefreshTokenService {
         @Value("${app.auth.refresh-grace-ms:20000}") long graceMillis
     ) {
         if (expirationMillis <= 0) {
-            throw new IllegalArgumentException("Refresh token expiration must be greater than zero");
+            throw new IllegalArgumentException("A expiração do refresh token deve ser maior que zero");
         }
         if (graceMillis < 0) {
-            throw new IllegalArgumentException("Refresh token grace period cannot be negative");
+            throw new IllegalArgumentException("O período de tolerância do refresh token não pode ser negativo");
         }
         this.repository = repository;
         this.expirationMillis = expirationMillis;
@@ -129,7 +129,7 @@ public class RefreshTokenService {
             byte[] hashed = digest.digest(rawToken.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hashed);
         } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is not available", exception);
+            throw new IllegalStateException("SHA-256 não está disponível", exception);
         }
     }
 
@@ -141,7 +141,7 @@ public class RefreshTokenService {
     }
 
     private ResponseStatusException invalidToken() {
-        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token inválido");
     }
 
     public record IssuedRefreshToken(String token, long expiresInSeconds) {

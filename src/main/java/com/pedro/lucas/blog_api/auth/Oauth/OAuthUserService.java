@@ -33,7 +33,7 @@ public class OAuthUserService {
 
         String email = oidc.getEmail();
         if (email == null || email.isBlank() || !Boolean.TRUE.equals(oidc.getEmailVerified())) {
-            throw new InvalidOAuthEmailException("OAuth provider did not return a verified email");
+            throw new InvalidOAuthEmailException("O provedor OAuth não retornou um e-mail verificado");
         }
 
         if (userRepository.findByUsername(email).isPresent()) {

@@ -1,6 +1,8 @@
 package com.pedro.lucas.blog_api.config;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -10,10 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -36,19 +38,21 @@ import com.pedro.lucas.blog_api.auth.AuthService;
 import com.pedro.lucas.blog_api.auth.DTOs.AuthResponse;
 import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
-import com.pedro.lucas.blog_api.auth.Oauth.OAuthSucessHandler;
+import com.pedro.lucas.blog_api.auth.Oauth.OAuthSuccessHandler;
 import com.pedro.lucas.blog_api.auth.Role;
 import com.pedro.lucas.blog_api.auth.User;
 import com.pedro.lucas.blog_api.auth.jwt.JwtAuthenticationFilter;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenCookie;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
+import com.pedro.lucas.blog_api.ratelimit.RateLimitService;
 
+import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.http.Cookie;
 
 @WebMvcTest(AuthController.class)
 @Import({
-    Webconfig.class,
+    WebConfig.class,
     JwtAuthenticationFilter.class,
     JwtService.class,
     RefreshTokenCookie.class,
@@ -78,7 +82,16 @@ class SecurityFilterChainTest {
     private AuthService authService;
 
     @MockitoBean
-    private OAuthSucessHandler oAuthSucessHandler;
+    private OAuthSuccessHandler oAuthSuccessHandler;
+
+    @MockitoBean
+    private RateLimitService rateLimitService;
+
+    @BeforeEach
+    void setUp() {
+        when(rateLimitService.tryConsume(anyString(), anyBoolean()))
+            .thenReturn(ConsumptionProbe.consumed(1, 0));
+    }
 
     @Test
     void protectedEndpoint_unauthenticated_returns401() throws Exception {

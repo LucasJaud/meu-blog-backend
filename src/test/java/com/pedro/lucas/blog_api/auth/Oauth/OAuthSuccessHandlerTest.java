@@ -34,7 +34,7 @@ import com.pedro.lucas.blog_api.err.InvalidOAuthEmailException;
 import com.pedro.lucas.blog_api.err.UsernameAlreadyExistsException;
 
 @ExtendWith(MockitoExtension.class)
-class OAuthSucessHandlerTest {
+class OAuthSuccessHandlerTest {
 
     private static final String FRONT_URL = "http://localhost:4200";
 
@@ -54,7 +54,7 @@ class OAuthSucessHandlerTest {
     private OidcUser oidcUser;
 
     @InjectMocks
-    private OAuthSucessHandler handler;
+    private OAuthSuccessHandler handler;
 
     @BeforeEach
     void setUp() {
@@ -129,7 +129,7 @@ class OAuthSucessHandlerTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
         when(oAuthUserService.findOrCreate("google", oidcUser))
-            .thenThrow(new InvalidOAuthEmailException("OAuth provider did not return a verified email"));
+            .thenThrow(new InvalidOAuthEmailException("O provedor OAuth não retornou um e-mail verificado"));
 
         // When
         handler.onAuthenticationSuccess(request, response, authentication());

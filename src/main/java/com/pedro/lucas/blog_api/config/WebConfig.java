@@ -1,6 +1,6 @@
 package com.pedro.lucas.blog_api.config;
 
-import com.pedro.lucas.blog_api.auth.Oauth.OAuthSucessHandler;
+import com.pedro.lucas.blog_api.auth.Oauth.OAuthSuccessHandler;
 import java.util.List;
 
 import com.pedro.lucas.blog_api.ratelimit.RateLimitFilter;
@@ -33,17 +33,17 @@ import com.pedro.lucas.blog_api.auth.jwt.JwtAuthenticationFilter;
 
 @Configuration 
 @EnableWebSecurity 
-public class Webconfig {
+public class WebConfig {
 
-    private static final Logger logger = LoggerFactory.getLogger(Webconfig.class);
+    private static final Logger logger = LoggerFactory.getLogger(WebConfig.class);
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-    private final OAuthSucessHandler oAuthSuccessHandler;
+    private final OAuthSuccessHandler oAuthSuccessHandler;
     private final RateLimitFilter rateLimitFilter;
 
-    public Webconfig(JwtAuthenticationFilter jwtAuthenticationFilter, OAuthSucessHandler oAuthSucessHandler, RateLimitFilter rateLimitFilter) {
+    public WebConfig(JwtAuthenticationFilter jwtAuthenticationFilter, OAuthSuccessHandler oAuthSuccessHandler, RateLimitFilter rateLimitFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-        this.oAuthSuccessHandler = oAuthSucessHandler;
+        this.oAuthSuccessHandler = oAuthSuccessHandler;
         this.rateLimitFilter = rateLimitFilter;
     }
 
@@ -112,19 +112,19 @@ public class Webconfig {
             .exceptionHandling(exception -> exception
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
                     logger.warn(
-                        "Access denied for {} {} from {}: {} - {}",
+                        "Acesso negado para {} {} de {}: {} - {}",
                         request.getMethod(),
                         request.getRequestURI(),
                         request.getRemoteAddr(),
                         accessDeniedException.getClass().getSimpleName(),
                         accessDeniedException.getMessage()
                     );
-                    response.sendError(HttpStatus.FORBIDDEN.value(), "Forbidden");
+                    response.sendError(HttpStatus.FORBIDDEN.value(), "Acesso negado");
                 })
                 .defaultAuthenticationEntryPointFor(
                     (request, response, authException) -> {
                         logger.warn(
-                            "Unauthenticated request: {} {} from {}",
+                            "Requisição não autenticada: {} {} de {}",
                             request.getMethod(),
                             request.getRequestURI(),
                             request.getRemoteAddr()

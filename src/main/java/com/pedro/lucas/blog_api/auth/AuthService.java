@@ -42,7 +42,7 @@ public class AuthService {
 
     public UserResponse register(RegisterRequest request){
         if (userRepository.existsByUsername(request.username())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already registered");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Nome de usuário já cadastrado");
         }
 
         User newUser = User.builder()
@@ -64,7 +64,7 @@ public class AuthService {
             User user = (User) authentication.getPrincipal();
             return new AuthResult(buildAuthResponse(user), refreshTokenService.issue(user));
         } catch (AuthenticationException e) {
-            throw new InvalidUsernameOrPasswordException("Email ou senha invalidos!");
+            throw new InvalidUsernameOrPasswordException("E-mail ou senha inválidos!");
         }
     }
 

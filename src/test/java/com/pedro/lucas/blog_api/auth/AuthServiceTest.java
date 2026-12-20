@@ -29,6 +29,7 @@ import com.pedro.lucas.blog_api.auth.DTOs.RegisterRequest;
 import com.pedro.lucas.blog_api.auth.DTOs.UserResponse;
 import com.pedro.lucas.blog_api.auth.jwt.JwtService;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService;
+import com.pedro.lucas.blog_api.err.InvalidUsernameOrPasswordException;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.IssuedRefreshToken;
 import com.pedro.lucas.blog_api.auth.refresh.RefreshTokenService.Rotation;
 
@@ -97,7 +98,7 @@ class AuthServiceTest {
 
         // Then
         assertThat(actualException.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(actualException.getReason()).isEqualTo("Username is already registered");
+        assertThat(actualException.getReason()).isEqualTo("Nome de usuário já cadastrado");
         verify(userRepository, never()).save(any(User.class));
         verify(passwordEncoder, never()).encode(anyString());
     }
@@ -138,14 +139,15 @@ class AuthServiceTest {
     }
 
     @Test
-    void login_badCredentials_propagatesAuthenticationException() {
+    void login_badCredentials_throwsInvalidUsernameOrPassword() {
         // Given
         when(authenticationManager.authenticate(any(Authentication.class)))
             .thenThrow(new BadCredentialsException("Bad credentials"));
 
         // When-Then
         assertThatThrownBy(() -> authService.login("reader", "wrong"))
-            .isInstanceOf(BadCredentialsException.class);
+            .isInstanceOf(InvalidUsernameOrPasswordException.class)
+            .hasMessage("E-mail ou senha inválidos!");
         verifyNoInteractions(jwtService);
         verifyNoInteractions(refreshTokenService);
     }

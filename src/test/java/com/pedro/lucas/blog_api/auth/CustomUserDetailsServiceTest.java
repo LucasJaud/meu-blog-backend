@@ -47,6 +47,6 @@ class CustomUserDetailsServiceTest {
         // When-Then
         assertThatThrownBy(() -> userDetailsService.loadUserByUsername("missing"))
             .isInstanceOf(UsernameNotFoundException.class)
-            .hasMessage("User not found");
+            .hasMessage("Usuário não encontrado");
     }
 }
