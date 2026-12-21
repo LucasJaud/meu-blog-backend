@@ -16,6 +16,7 @@ import com.pedro.lucas.blog_api.auth.Role;
 import com.pedro.lucas.blog_api.auth.User;
 import com.pedro.lucas.blog_api.auth.UserRepository;
 import com.pedro.lucas.blog_api.err.InvalidUserRoleException;
+import com.pedro.lucas.blog_api.err.ReadDraftPermissionException;
 import com.pedro.lucas.blog_api.posts.category.Category;
 import com.pedro.lucas.blog_api.posts.category.CategoryService;
 import com.pedro.lucas.blog_api.posts.tag.Tag;
@@ -53,6 +54,7 @@ public class PostService {
         newPost.setUpdatedAt(Instant.now());
         newPost.setUser(user);
         newPost.setTags(tags);
+        newPost.setDraft(request.draft() != null && request.draft());
 
         return repository.save(newPost);
     }
@@ -72,7 +74,8 @@ public class PostService {
             savedPost.getTextBody(),
             savedPost.getCategory(),
             savedPost.getCreatedAt(),
-            savedPost.getUpdatedAt()
+            savedPost.getUpdatedAt(),
+            savedPost.getDraft()
          );
     }
 
@@ -84,8 +87,9 @@ public class PostService {
         return user;
     }
 
-    public Page<PostDTO> getPostsWithFilters(PostFilterRequest filters, Pageable pageable){
-        return repository.findAll(PostSpecification.withFilter(filters), pageable)
+    public Page<PostDTO> getPostsWithFilters(PostFilterRequest filters, Pageable pageable, boolean draftAccess){
+        PostType postType = convertStringToPostType(filters.postType());
+        return repository.findAll(PostSpecification.withFilter(filters, postType, draftAccess), pageable)
         .map(post -> new PostDTO(
             post.getId(),
             post.getSlug(),
@@ -93,13 +97,19 @@ public class PostService {
             post.getTextBody(),
             post.getCategory(),
             post.getCreatedAt(),
-            post.getUpdatedAt()));
-
+            post.getUpdatedAt(),
+            post.getDraft())
+        );
     }
 
-    public PostDTO getPostBySlug(String slug){
+    public PostDTO getPostBySlug(String slug, boolean draftAccess){
         Post post = repository.findBySlug(slug)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post não encontrado"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post não encontrado!"));
+
+        if(Boolean.TRUE.equals(post.getDraft()) && !draftAccess){
+            throw new ReadDraftPermissionException("voce não possui permissão para ver esse post!");
+        }
+
         return new PostDTO(
             post.getId(),
             post.getSlug(),
@@ -107,7 +117,9 @@ public class PostService {
             post.getTextBody(),
             post.getCategory(),
             post.getCreatedAt(),
-            post.getUpdatedAt());
+            post.getUpdatedAt(),
+            post.getDraft()
+        );
     }
 
     private String createUniqueSlug(String title){
@@ -127,6 +139,18 @@ public class PostService {
             slug = baseSlug + "-" + suffix++;
         }
         return slug;
+    }
+
+    private PostType convertStringToPostType(String postType){
+        if(postType == null || postType.isBlank()){
+            return PostType.NORMAL;
+        }
+
+        try {
+            return PostType.valueOf(postType.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex){
+            return PostType.NORMAL;
+        }
     }
 
 }

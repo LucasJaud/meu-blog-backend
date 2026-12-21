@@ -157,10 +157,27 @@ Sem corpo. Resposta `204 No Content`, revogando o token apresentado e limpando o
 ### Listar posts
 
 ```http
-GET /api/v1/posts?category=Tecnologia&tag=java&page=0&size=10
+GET /api/v1/posts?category=Tecnologia&tag=java&postType=DRAFT&page=0&size=10
 ```
 
-Os filtros `category` e `tag` são opcionais. A listagem é pública e paginada.
+Os filtros `category`, `tag` e `postType` são opcionais. A listagem é pública e paginada.
+
+`postType` aceita:
+
+| Valor | Resultado | Quem pode usar |
+|---|---|---|
+| `NORMAL` (padrão quando ausente ou inválido) | Apenas posts publicados | Todos |
+| `DRAFT` | Apenas rascunhos (`draft=true`) | `OWNER` ou `ADMIN` |
+| `ALL` | Publicados e rascunhos | `OWNER` ou `ADMIN` |
+
+Regras de visibilidade:
+
+- Requisições anônimas ou de usuários `VISITOR` recebem sempre apenas posts publicados;
+  o parâmetro `postType` é ignorado (inclusive `DRAFT` e `ALL`).
+- Para usar `DRAFT` ou `ALL`, envie o access token de `OWNER` ou `ADMIN` no header
+  `Authorization: Bearer <access-token>`.
+- Valores desconhecidos em `postType` são tratados como `NORMAL`.
+- Cada item retornado inclui o campo `draft` (`true` para rascunho, `false` para publicado).
 
 ### Buscar post pelo slug
 
@@ -181,11 +198,15 @@ Resposta `200 OK`:
     "name": "Tecnologia"
   },
   "createdAt": "2026-12-17T12:00:00Z",
-  "updatedAt": "2026-12-17T12:00:00Z"
+  "updatedAt": "2026-12-17T12:00:00Z",
+  "draft": false
 }
 ```
 
-Retorna `404` se não houver post com esse slug.
+- Posts publicados são acessíveis publicamente.
+- Posts com `draft=true` exigem access token de `OWNER` ou `ADMIN`
+  (`Authorization: Bearer <access-token>`); sem essa permissão a resposta é `403 Forbidden`.
+- Retorna `404` se não houver post com esse slug.
 
 ### Criar post
 
@@ -199,12 +220,14 @@ Content-Type: application/json
 {
   "title": "Meu primeiro post",
   "content": "Conteúdo do post",
-  "category": "Tecnologia"
+  "category": "Tecnologia",
+  "draft": false
 }
 ```
 
+O campo `draft` é opcional; quando ausente ou `null`, o post é criado como publicado.
 Resposta `201 Created`, com os dados do post incluindo o `slug` gerado a partir do
-título. Use esse valor na rota de busca por slug.
+título e o campo `draft`. Use esse valor na rota de busca por slug.
 
 ## Categorias
 

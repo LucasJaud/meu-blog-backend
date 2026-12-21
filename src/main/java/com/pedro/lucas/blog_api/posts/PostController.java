@@ -20,9 +20,11 @@ import jakarta.validation.Valid;
 public class PostController {
 
     private final PostService service;
+    private final PostAccessPolicy postAccessPolicy;
 
-    public PostController(PostService service){
+    public PostController(PostService service, PostAccessPolicy postAccessPolicy){
         this.service = service;
+        this.postAccessPolicy = postAccessPolicy;
     }
 
     @PostMapping
@@ -33,13 +35,15 @@ public class PostController {
 
     @GetMapping
     public ResponseEntity<Page<PostDTO>> getPosts(@ModelAttribute PostFilterRequest filters,
-        Pageable pageable){
-        return ResponseEntity.ok(service.getPostsWithFilters(filters, pageable));
+        Pageable pageable, Authentication authentication){
+        boolean draftAccess = postAccessPolicy.hasDraftPermission(authentication);
+        return ResponseEntity.ok(service.getPostsWithFilters(filters, pageable, draftAccess));
     }
 
     @GetMapping("/{slug}")
-    public ResponseEntity<PostDTO> getPost(@PathVariable String slug){
-        return ResponseEntity.ok(service.getPostBySlug(slug));
+    public ResponseEntity<PostDTO> getPost(@PathVariable String slug, Authentication authentication){
+        boolean draftAccess = postAccessPolicy.hasDraftPermission(authentication);
+        return ResponseEntity.ok(service.getPostBySlug(slug, draftAccess));
     }
 
     

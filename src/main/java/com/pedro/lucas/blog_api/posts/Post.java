@@ -49,6 +49,9 @@ public class Post {
     @Column(nullable = false, unique = true, length = 200)
     private String slug;
 
+    @Column(nullable = false)
+    private Boolean draft;
+
     @Column(name = "text_body", length = 5000, nullable = false)
     @Size(max = 5000)
     private String textBody;

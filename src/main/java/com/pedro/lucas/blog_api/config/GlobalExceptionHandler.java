@@ -56,6 +56,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(buildCustomReponse(ex));
     }
 
+    @ExceptionHandler(ReadDraftPermissionException.class)
+    public ResponseEntity<CustomResponseException> handleReadDraftPermissionException(ReadDraftPermissionException ex){
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(buildCustomReponse(ex));
+    }
+
     private CustomResponseException buildCustomReponse(Exception ex){
         return new CustomResponseException(ex.getClass().toString(), ex.getMessage(), Instant.now());
     }

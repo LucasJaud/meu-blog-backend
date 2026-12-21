@@ -12,23 +12,27 @@ import jakarta.persistence.criteria.JoinType;
 
 public class PostSpecification {
     
-    public static Specification<Post> withFilter(PostFilterRequest filters){
+    public static Specification<Post> withFilter(PostFilterRequest filters, PostType postType, boolean draftAccess){
         return Specification.allOf(
             hasTag(filters.tag()),
-            hasCategory(filters.category())
+            hasCategory(filters.category()),
+            isDraft(postType, draftAccess)
         );
     }
 
-    // public static Specification<Post> hasTitle(String title){
-    //     return (root, query, cb) -> {
-    //         if(title == null || title.isBlank()){
-    //             return cb.conjunction();
-    //         }
-                    
-    //         String pattern = "%" + title.trim().toLowerCase(Locale.ROOT) + "%";
-    //         return cb.like(cb.lower(root.<String>get("title")), pattern);
-    //     };
-    // }
+     public static Specification<Post> isDraft(PostType postType, boolean draftAccess){
+        return (root, query, cb) -> {
+            if (!draftAccess) {
+                return cb.equal(root.<Boolean>get("draft"), false);
+            }
+
+            if(postType.equals(PostType.ALL)){
+                return cb.conjunction();
+            }
+
+            return cb.equal(root.<Boolean>get("draft"), deciderDraftPost(postType));
+        };
+     }
 
     public static Specification<Post> hasTag(String tagName){
         return (root, query, cb) -> {
@@ -56,6 +60,18 @@ public class PostSpecification {
             );
         };
         
+    }
+
+    private static boolean deciderDraftPost(PostType postType){
+        if (postType.equals(PostType.DRAFT)) {
+            return true;
+        }
+        else if(postType.equals(PostType.NORMAL)){
+            return false;
+        }
+        else {
+            return false;
+        }
     }
 
 }
